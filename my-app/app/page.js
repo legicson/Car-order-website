@@ -359,17 +359,26 @@ export default function Home() {
           </div>
 
           <div className="app-stats">
-            <div className="app-stat" style={{ "--stat-accent": colors.warning }}>
+            <div
+              className="app-stat"
+              style={{ "--stat-accent": colors.warning }}
+            >
               <span className="app-stat-label">Vykdomi užsakymai</span>
               <span className="app-stat-value">{countByStatus("Active")}</span>
             </div>
-            <div className="app-stat" style={{ "--stat-accent": colors.danger }}>
+            <div
+              className="app-stat"
+              style={{ "--stat-accent": colors.danger }}
+            >
               <span className="app-stat-label">Laukia dalių</span>
               <span className="app-stat-value">
                 {countByStatus("Waiting for parts")}
               </span>
             </div>
-            <div className="app-stat" style={{ "--stat-accent": colors.success }}>
+            <div
+              className="app-stat"
+              style={{ "--stat-accent": colors.success }}
+            >
               <span className="app-stat-label">Viso pelnas</span>
               <span className="app-stat-value">
                 {formatPrice(calculateOrderTotalProfit())}
@@ -399,19 +408,19 @@ export default function Home() {
             </p>
           ) : (
             activeOrders.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  id={order.id}
-                  customerName={order.cars.customers.name}
-                  carName={order.cars.car_name}
-                  createdAt={order.created_at}
-                  status={order.status}
-                  onClick={() => onClickSetSelectedOrder(order.id)}
-                  onDelete={() => {}}
-                  totalPrice={calculateOrderTotalPrice(order)}
-                  totalRevenue={calculateOrderTotalIncome(order)}
-                />
-              ))
+              <OrderCard
+                key={order.id}
+                id={order.id}
+                customerName={order.cars.customers.name}
+                carName={order.cars.car_name}
+                createdAt={order.created_at}
+                status={order.status}
+                onClick={() => onClickSetSelectedOrder(order.id)}
+                onDelete={() => {}}
+                totalPrice={calculateOrderTotalPrice(order)}
+                totalRevenue={calculateOrderTotalIncome(order)}
+              />
+            ))
           ))}
 
         {showPartForm && (

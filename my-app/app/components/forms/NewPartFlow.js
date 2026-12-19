@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { supabase } from "@/app/supabaseClient";
 import AddPartForm from "@/app/components/forms/AddPartForm";
+import { parseDecimal } from "@/app/lib/numbers";
 
 export default function NewPartFlow({
   showPartForm,
@@ -29,13 +30,14 @@ export default function NewPartFlow({
 
   const addPart = async () => {
     const normalizedPrice = parseFloat(String(partPrice).replace(",", "."));
+    const profit = parseDecimal(profitPercentage);
     const { error } = await supabase.from("parts").insert([
       {
         partName: partName,
         price: normalizedPrice,
         partNumber: partNumber,
         replacement_code: replacementCode,
-        profit_percentage: profitPercentage,
+        profit_percentage: profit,
       },
     ]);
 

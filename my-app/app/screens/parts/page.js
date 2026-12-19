@@ -7,6 +7,7 @@ import PartsCard from "@/app/components/cards/PartsCard";
 import SearchInput from "@/app/components/UI/SearchInput";
 import { layout, text } from "@/app/theme";
 import NewPartFlow from "@/app/components/forms/NewPartFlow";
+import { parseDecimal } from "@/app/lib/numbers";
 
 import { supabase } from "../../supabaseClient";
 
@@ -46,6 +47,7 @@ export default function cars({ children }) {
 
   const editPart = async (partId) => {
     const normalizedPrice = parseFloat(String(partPrice).replace(",", "."));
+    const profit = parseDecimal(profitPercentage);
     const { error } = await supabase
       .from("parts")
       .update({
@@ -53,7 +55,7 @@ export default function cars({ children }) {
         price: normalizedPrice,
         partNumber: partNumber,
         replacement_code: replacementCode,
-        profit_percentage: profitPercentage,
+        profit_percentage: profit,
       })
       .eq("id", partId);
 
