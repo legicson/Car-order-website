@@ -6,6 +6,7 @@ import PartsCard from "../../../components/cards/PartsCard";
 import { colors, layout, radius, shadow, space, text } from "../../../theme";
 import { useRouter } from "next/navigation";
 import StatusDropdown from "../../../components/StatusDropdown";
+import { parseDecimal } from "../../../lib/numbers";
 
 // price/profit_percentage arrive from Supabase as float columns, so they are
 // already numbers; the guards are for rows saved before the columns existed.
@@ -41,6 +42,7 @@ export default function orderList({ params, searchParams }) {
   const [laborItems, setLaborItems] = useState([]);
   const [laborName, setLaborName] = useState("");
   const [laborPrice, setLaborPrice] = useState("");
+  const [laborError, setLaborError] = useState("");
   const [status, setStatus] = useState(null);
 
   const [addedParts, setAddedParts] = useState([]);
@@ -104,23 +106,36 @@ export default function orderList({ params, searchParams }) {
     e.preventDefault();
     if (!laborName.trim()) return;
 
+    // Same rule as the part price: comma or dot, at most 2 decimals. The
+    // field used to be type="number", which on a Lithuanian-locale PC read
+    // "50,5" as empty and saved the job as 0 €.
+    const trimmedPrice = laborPrice.trim();
+    if (!/^\d+([.,]\d{1,2})?$/.test(trimmedPrice)) {
+      setLaborError(
+        "Kaina turi būti skaičius su ne daugiau nei 2 skaičiais po kablelio.",
+      );
+      return;
+    }
+
     const { data, error } = await supabase
       .from("labor_items")
       .insert([
         {
           order_id: id,
           name: laborName,
-          price: laborPrice === "" ? 0 : Number(laborPrice),
+          price: parseDecimal(trimmedPrice),
         },
       ])
       .select();
 
     if (error) {
       console.error("Klaida pridedant darbą:", error.message);
+      setLaborError("Nepavyko pridėti darbo: " + error.message);
     } else {
       setLaborItems([...laborItems, data[0]]);
       setLaborName("");
       setLaborPrice("");
+      setLaborError("");
     }
   };
 
@@ -524,18 +539,25 @@ export default function orderList({ params, searchParams }) {
                 <input
                   className="app-input"
                   style={{ flex: "1 1 100px", maxWidth: "140px" }}
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="text"
                   inputMode="decimal"
                   value={laborPrice}
-                  onChange={(e) => setLaborPrice(e.target.value)}
+                  onChange={(e) => {
+                    setLaborPrice(e.target.value);
+                    if (laborError) setLaborError("");
+                  }}
                   placeholder="Kaina €"
                   required
+                  aria-invalid={laborError ? true : undefined}
                 />
                 <button type="submit" className="app-btn app-btn-primary">
                   Pridėti
                 </button>
+                {laborError && (
+                  <span role="alert" style={styles.laborError}>
+                    {laborError}
+                  </span>
+                )}
               </form>
             </div>
           )}
@@ -716,6 +738,11 @@ const styles = {
     flexWrap: "wrap",
     alignItems: "center",
     gap: space.sm,
+  },
+  laborError: {
+    flexBasis: "100%",
+    fontSize: "0.8rem",
+    color: colors.danger,
   },
   partsLaborHeaderContainer:{
     display: "flex",

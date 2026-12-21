@@ -39,7 +39,7 @@ export default function AddPartForm({
     partPrice: (value) => {
       const trimmed = String(value ?? "").trim();
       if (!trimmed) return "Įveskite dalies kainą.";
-          if (!/^\d+([.,]\d{1,2})?$/.test(trimmed)) {
+      if (!/^\d+([.,]\d{1,2})?$/.test(trimmed)) {
         return "Kaina turi būti skaičius su ne daugiau nei 2 skaičiais po kablelio.";
       }
       return "";
