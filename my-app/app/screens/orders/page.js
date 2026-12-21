@@ -8,6 +8,9 @@ import SearchInput from "../../components/UI/SearchInput";
 import CustomButton from "../../components/UI/CustomButton";
 import { useRouter } from "next/navigation";
 import Card from "../../components/cards/Card";
+import DeleteOrderDialog, {
+  deleteTargetFromOrder,
+} from "../../components/DeleteOrderDialog";
 
 const STATUS_COLORS = {
   Active: { color: colors.warning, backgroundColor: colors.warningSoft },
@@ -36,6 +39,7 @@ export default function orders({ children }) {
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [customers, setCustomers] = useState([]);
   const [cars, setCars] = useState([]);
+  const [orderToDelete, setOrderToDelete] = useState(null);
 
   // Navigacijos funkcijos
   const nextStep = () => setStep((prev) => prev + 1);
@@ -346,7 +350,7 @@ export default function orders({ children }) {
                 createdAt={order.created_at}
                 status={order.status}
                 onClick={() => onClickSetSelectedOrder(order.id)}
-                onDelete={() => {}}
+                onDelete={() => setOrderToDelete(deleteTargetFromOrder(order))}
                 totalPrice={calculateOrderTotalPrice(order)}
                 totalRevenue={calculateOrderTotalIncome(order)}
               />
@@ -357,6 +361,18 @@ export default function orders({ children }) {
           ((step === 1 && returnSelectableCustomerList()) ||
             (step === 2 && returnCarListForOrder()))}
       </div>
+
+      {orderToDelete && (
+        <DeleteOrderDialog
+          key={orderToDelete.id}
+          target={orderToDelete}
+          onCancel={() => setOrderToDelete(null)}
+          onDeleted={(deletedId) => {
+            setOrders((prev) => prev.filter((o) => o.id !== deletedId));
+            setOrderToDelete(null);
+          }}
+        />
+      )}
     </div>
   );
 }

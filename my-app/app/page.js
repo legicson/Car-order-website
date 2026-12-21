@@ -10,12 +10,16 @@ import { colors, layout, text } from "./theme";
 import NewPartFlow from "./components/forms/NewPartFlow";
 import NewCustomerFlow from "./components/forms/NewCustomerFlow";
 import OrderCard from "./components/cards/OrderCard";
+import DeleteOrderDialog, {
+  deleteTargetFromOrder,
+} from "./components/DeleteOrderDialog";
 
 export default function Home() {
   const router = useRouter();
   const [customers, setCustomers] = useState([]);
   const [cars, setCars] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [orderToDelete, setOrderToDelete] = useState(null);
 
   const [showCustomerForm, setShowCustomerForm] = useState(false);
   const [step, setStep] = useState(1);
@@ -416,7 +420,7 @@ export default function Home() {
                 createdAt={order.created_at}
                 status={order.status}
                 onClick={() => onClickSetSelectedOrder(order.id)}
-                onDelete={() => {}}
+                onDelete={() => setOrderToDelete(deleteTargetFromOrder(order))}
                 totalPrice={calculateOrderTotalPrice(order)}
                 totalRevenue={calculateOrderTotalIncome(order)}
               />
@@ -464,6 +468,18 @@ export default function Home() {
           />
         )}
       </div>
+
+      {orderToDelete && (
+        <DeleteOrderDialog
+          key={orderToDelete.id}
+          target={orderToDelete}
+          onCancel={() => setOrderToDelete(null)}
+          onDeleted={(deletedId) => {
+            setOrders((prev) => prev.filter((o) => o.id !== deletedId));
+            setOrderToDelete(null);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { colors, layout, radius, shadow, space, text } from "../../../theme";
 import { useRouter } from "next/navigation";
 import StatusDropdown from "../../../components/StatusDropdown";
 import { parseDecimal } from "../../../lib/numbers";
+import DeleteOrderDialog from "../../../components/DeleteOrderDialog";
 
 // price/profit_percentage arrive from Supabase as float columns, so they are
 // already numbers; the guards are for rows saved before the columns existed.
@@ -44,6 +45,7 @@ export default function orderList({ params, searchParams }) {
   const [laborPrice, setLaborPrice] = useState("");
   const [laborError, setLaborError] = useState("");
   const [status, setStatus] = useState(null);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   const [addedParts, setAddedParts] = useState([]);
 
@@ -460,6 +462,13 @@ export default function orderList({ params, searchParams }) {
           </div>
           <div style={styles.dashboardActions}>
             <button
+              className="app-btn app-btn-danger"
+              onClick={() => setShowDeleteDialog(true)}
+            >
+              Ištrinti užsakymą
+            </button>
+
+            <button
               className="app-btn app-btn-secondary"
               onClick={() =>
                 setShowOrderDetailsSection(!showOrderDetailsSection)
@@ -597,6 +606,24 @@ export default function orderList({ params, searchParams }) {
           </div>
         )}
       </div>
+
+      {showDeleteDialog && (
+        <DeleteOrderDialog
+          target={{
+            id,
+            customerName: customer?.name,
+            carName: car?.car_name,
+            partsCount: orderItems.length,
+            laborCount: laborItems.length,
+          }}
+          onCancel={() => setShowDeleteDialog(false)}
+          // Mileage is not required here: the order is gone, so we skip the
+          // "Prašome įvesti ridą" check that the Grįžti button does.
+          onDeleted={() =>
+            router.push(origin === "main" ? "/" : "/screens/orders")
+          }
+        />
+      )}
     </div>
   );
 }
