@@ -7,6 +7,7 @@ export const STATUSES = [
   { value: "Active", label: "Vykdomas" },
   { value: "Waiting for parts", label: "Laukia dalių" },
   { value: "Finished", label: "Baigtas" },
+  { value: "Canceled", label: "Atšauktas" },
 ];
 
 const STATUS_COLORS = {
@@ -16,6 +17,7 @@ const STATUS_COLORS = {
     color: colors.danger,
     backgroundColor: colors.dangerSoft,
   },
+  Canceled: { color: colors.textMuted, backgroundColor: colors.bg },
 };
 
 export const getStatusStyle = (status) =>

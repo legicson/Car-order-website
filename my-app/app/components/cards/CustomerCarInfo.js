@@ -8,7 +8,21 @@ const Field = ({ label, value }) => (
   </div>
 );
 
-const CustomerCarInfo = ({ customer, car, mileage }) => {
+// "2026-12-21 14:05"; undefined (shown as "-") when there is no date.
+const formatDateTime = (value) => {
+  if (!value) return undefined;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return undefined;
+  return date.toLocaleString("lt-LT", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+const CustomerCarInfo = ({ customer, car, mileage, createdAt, closedAt }) => {
   return (
     <div style={styles.root}>
       <Field label="Klientas" value={customer?.name} />
@@ -25,6 +39,13 @@ const CustomerCarInfo = ({ customer, car, mileage }) => {
         label="Rida"
         value={mileage || mileage === 0 ? `${mileage} km` : undefined}
       />
+      {/* Both dates share one card, closing date under the creation date. */}
+      <div style={styles.field}>
+        <span style={styles.label}>Sukurtas</span>
+        <span style={styles.value}>{formatDateTime(createdAt) ?? "-"}</span>
+        <span style={{ ...styles.label, marginTop: space.sm }}>Uždarytas</span>
+        <span style={styles.value}>{formatDateTime(closedAt) ?? "-"}</span>
+      </div>
     </div>
   );
 };
@@ -70,6 +91,8 @@ CustomerCarInfo.propTypes = {
     registration_no: PropTypes.string,
   }),
   mileage: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  createdAt: PropTypes.string,
+  closedAt: PropTypes.string,
 };
 
 export default CustomerCarInfo;

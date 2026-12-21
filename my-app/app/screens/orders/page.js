@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "../../supabaseClient"; // Importuojame klientą
 import OrderCard from "../../components/cards/OrderCard";
-import { layout, text, colors } from "../../theme";
+import { layout, text } from "../../theme";
 import SearchInput from "../../components/UI/SearchInput";
 import CustomButton from "../../components/UI/CustomButton";
 import { useRouter } from "next/navigation";
@@ -11,23 +11,19 @@ import Card from "../../components/cards/Card";
 import DeleteOrderDialog, {
   deleteTargetFromOrder,
 } from "../../components/DeleteOrderDialog";
-
-const STATUS_COLORS = {
-  Active: { color: colors.warning, backgroundColor: colors.warningSoft },
-  Finished: { color: colors.success, backgroundColor: colors.successSoft },
-  "Waiting for parts": {
-    color: colors.danger,
-    backgroundColor: colors.dangerSoft,
-  },
-  All: { color: colors.accent, backgroundColor: colors.accentSoft },
-};
+import { getStatusStyle } from "../../components/StatusDropdown";
 
 const STATUS_FILTERS = [
   { value: "All", label: "Visi" },
   { value: "Active", label: "Vykdomi" },
   { value: "Waiting for parts", label: "Laukia dalių" },
   { value: "Finished", label: "Baigti" },
+  { value: "Canceled", label: "Atšaukti" },
 ];
+
+// "Visi" leaves canceled orders out; they are only under their own chip.
+const matchesStatusFilter = (order, filter) =>
+  filter === "All" ? order.status !== "Canceled" : order.status === filter;
 
 export default function orders({ children }) {
   const router = useRouter();
@@ -92,12 +88,6 @@ export default function orders({ children }) {
     }
   };
 
-  const getStatusStyle = (status) =>
-    STATUS_COLORS[status] ?? {
-      color: colors.accent,
-      backgroundColor: colors.accentSoft,
-    };
-
   useEffect(() => {
     fetchOrders();
     fetchUsers();
@@ -130,10 +120,9 @@ export default function orders({ children }) {
     return total + labor;
   };
 
-  const filteredOrdersByStatus =
-    status === "All"
-      ? orders
-      : orders.filter((order) => order.status === status);
+  const filteredOrdersByStatus = orders.filter((order) =>
+    matchesStatusFilter(order, status),
+  );
 
   const query = search.trim().toLowerCase();
   const filteredOrders = query
@@ -277,9 +266,7 @@ export default function orders({ children }) {
     }
   };
   const countFor = (value) =>
-    value === "All"
-      ? orders.length
-      : orders.filter((order) => order.status === value).length;
+    orders.filter((order) => matchesStatusFilter(order, value)).length;
 
   return (
     <div className="app-page" style={layout.page}>

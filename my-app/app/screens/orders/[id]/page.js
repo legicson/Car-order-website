@@ -45,6 +45,8 @@ export default function orderList({ params, searchParams }) {
   const [laborPrice, setLaborPrice] = useState("");
   const [laborError, setLaborError] = useState("");
   const [status, setStatus] = useState(null);
+  const [createdAt, setCreatedAt] = useState(null);
+  const [closedAt, setClosedAt] = useState(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   const [addedParts, setAddedParts] = useState([]);
@@ -216,6 +218,7 @@ export default function orderList({ params, searchParams }) {
         `
     id,
     created_at,
+    closed_at,
     status,
     mileage,
     car:cars (
@@ -243,6 +246,8 @@ export default function orderList({ params, searchParams }) {
       console.log(data.mileage);
       setMileage(data.mileage);
       setStatus(data.status);
+      setCreatedAt(data.created_at);
+      setClosedAt(data.closed_at);
     }
   };
 
@@ -267,17 +272,26 @@ export default function orderList({ params, searchParams }) {
   // Saved as soon as it is picked, so the change survives leaving the page by
   // any route (top navigation, back button, reload), not only via the button.
   const saveStatus = async (newStatus) => {
-    const { error } = await supabase
+    if (newStatus === status) return;
+
+    const { data, error } = await supabase
       .from("orders")
       .update({ status: newStatus })
-      .eq("id", id);
+      .eq("id", id)
+      // closed_at is set by the set_order_closed_at trigger in the database
+      // (supabase/migrations/001_orders_closed_at.sql); read it back so
+      // "Uždarytas" updates without a reload.
+      .select("status, closed_at")
+      .single();
 
     if (error) {
       console.error("Klaida išsaugant statusą:", error.message);
+      alert("Nepavyko pakeisti statuso: " + error.message);
       return;
     }
 
-    setStatus(newStatus);
+    setStatus(data.status);
+    setClosedAt(data.closed_at);
   };
 
   const returnOrderDetailsSection = () => {
@@ -488,7 +502,13 @@ export default function orderList({ params, searchParams }) {
           </div>
         </div>
 
-        <CustomerCarInfo customer={customer} car={car} mileage={mileage} />
+        <CustomerCarInfo
+          customer={customer}
+          car={car}
+          mileage={mileage}
+          createdAt={createdAt}
+          closedAt={closedAt}
+        />
 
         {showOrderDetailsSection && returnOrderDetailsSection()}
 
