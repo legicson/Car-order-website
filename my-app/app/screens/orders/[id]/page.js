@@ -85,7 +85,7 @@ export default function orderList({ params, searchParams }) {
   const fetchOrderItems = async () => {
     const { data, error } = await supabase
       .from("order_items")
-      .select("*")
+      .select("*, parts(partName, partNumber)")
       .eq("order_id", id);
 
     if (error) {
@@ -188,29 +188,26 @@ export default function orderList({ params, searchParams }) {
   };
 
   const addOrderItems = async () => {
+    const rows = addedParts.map((part) => ({
+      order_id: id,
+      part_id: part.id,
+      quantity: part.quantity,
+      price_at_sale: toAmount(part.price),
+      retail_price: calculateRetailPrice(part.price, part.profit_percentage),
+    }));
+
+    const { error } = await supabase.from("order_items").insert(rows);
+
+    if (error) {
+      console.error("Klaida pridedant užsakymo elementą:", error.message);
+      alert("Nepavyko pridėti dalių: " + error.message);
+      return;
+    }
+
+    setAddedParts([]);
     setShowPartAddingSection(false);
     setShowAddedParts(true);
-    addedParts.forEach(async (part) => {
-      const { error } = await supabase.from("order_items").insert([
-        {
-          order_id: id,
-          part_id: part.id,
-          quantity: part.quantity,
-          price_at_sale: toAmount(part.price),
-          retail_price: calculateRetailPrice(
-            part.price,
-            part.profit_percentage,
-          ),
-        },
-      ]);
-
-      if (error) {
-        console.error("Klaida pridedant užsakymo elementą:", error.message);
-      } else {
-        setAddedParts([]);
-        fetchOrderItems();
-      }
-    });
+    fetchOrderItems();
   };
 
   const fetchOrderDetails = async () => {
@@ -340,8 +337,8 @@ export default function orderList({ params, searchParams }) {
         header={part.partName}
         details={
           <>
-            <p>Kodas: {part.partNumber}</p>
-            <p>Kiekis: {part.quantity}</p>
+            {part.partNumber && <p>Kodas: {part.partNumber}</p>}
+            {part.quantity && <p>Kiekis: {part.quantity}</p>}
           </>
         }
         price={returnPriceStack(
@@ -434,6 +431,9 @@ export default function orderList({ params, searchParams }) {
   };
 
   const returnAvailableParts = () => {
+    if (filteredParts().length === 0) {
+      return <p style={layout.emptyState}>Nėra dalių</p>;
+    }
     return filteredParts().map((part) => (
       <PartsCard
         key={part.id}
@@ -464,12 +464,10 @@ export default function orderList({ params, searchParams }) {
         }
         details={
           <>
-            <p>
-              Kodas:{" "}
-              {parts.find((part) => part.id === orderItem.part_id)
-                ?.partNumber || "-"}
-            </p>
             <p>Kiekis: {orderItem.quantity}</p>
+            {orderItem.parts.partNumber && (
+              <p>Kodas: {orderItem.parts.partNumber}</p>
+            )}
           </>
         }
         price={returnPriceStack(
