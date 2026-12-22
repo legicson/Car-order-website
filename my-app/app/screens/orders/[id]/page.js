@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import StatusDropdown from "../../../components/StatusDropdown";
 import { parseDecimal } from "../../../lib/numbers";
 import DeleteOrderDialog from "../../../components/DeleteOrderDialog";
+import SearchInput from "@/app/components/UI/SearchInput";
 
 // price/profit_percentage arrive from Supabase as float columns, so they are
 // already numbers; the guards are for rows saved before the columns existed.
@@ -48,6 +49,7 @@ export default function orderList({ params, searchParams }) {
   const [createdAt, setCreatedAt] = useState(null);
   const [closedAt, setClosedAt] = useState(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [search, setSearch] = useState("");
 
   const [addedParts, setAddedParts] = useState([]);
 
@@ -316,7 +318,6 @@ export default function orderList({ params, searchParams }) {
           <button type="submit" className="app-btn app-btn-primary">
             Išsaugoti
           </button>
-    
         </div>
       </form>
     );
@@ -354,18 +355,29 @@ export default function orderList({ params, searchParams }) {
   const returnPartAddingSection = () => {
     return (
       <div style={styles.partAddingSection}>
-        <div style={styles.column}>
-          <h2 style={text.sectionTitle}>Galimos dalys</h2>
-          <div style={layout.content}>{returnAvailableParts()}</div>
+        <div>
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Ieškoti dalies..."
+            label="Ieškoti dalių"
+          />
         </div>
-        <div style={styles.column}>
-          <h2 style={text.sectionTitle}>Pasirinktos dalys</h2>
-          <div style={layout.content}>
-            {addedParts.length === 0 ? (
-              <p style={layout.emptyState}>Dar nieko nepasirinkta</p>
-            ) : (
-              returnAddedParts()
-            )}
+
+        <div style={styles.partAddingSectionContent}>
+          <div style={styles.column}>
+            <h2 style={text.sectionTitle}>Galimos dalys</h2>
+            <div style={layout.content}>{returnAvailableParts()}</div>
+          </div>
+          <div style={styles.column}>
+            <h2 style={text.sectionTitle}>Pasirinktos dalys</h2>
+            <div style={layout.content}>
+              {addedParts.length === 0 ? (
+                <p style={layout.emptyState}>Dar nieko nepasirinkta</p>
+              ) : (
+                returnAddedParts()
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -404,12 +416,34 @@ export default function orderList({ params, searchParams }) {
     }
   };
 
+  const query = search.trim().toLowerCase();
+
+  const filteredParts = () => {
+    if (query === "") {
+      return parts;
+    } else {
+      const filteredParts = parts.filter((part) => {
+        return (
+          part.partName.toLowerCase().includes(query) ||
+          part.partNumber.toLowerCase().includes(query) ||
+          part.replacement_code.toLowerCase().includes(query)
+        );
+      });
+      return filteredParts;
+    }
+  };
+
   const returnAvailableParts = () => {
-    return parts.map((part) => (
+    return filteredParts().map((part) => (
       <PartsCard
         key={part.id}
         header={part.partName}
-        details={<p>Kodas: {part.partNumber}</p>}
+        details={
+          <>
+            <p>Kodas: {part.partNumber}</p>
+            <p>Alt kodas: {part.replacement_code}</p>
+          </>
+        }
         price={returnPriceStack(
           calculateRetailPrice(part.price, part.profit_percentage),
           part.price,
@@ -544,7 +578,6 @@ export default function orderList({ params, searchParams }) {
         <div style={styles.partsHeaderContainer}>
           {showAddedParts && (
             <div style={styles.partsLaborHeaderContainer}>
-   
               <button
                 className="app-btn app-btn-secondary"
                 style={{ backgroundColor: "green", color: "white" }}
@@ -555,7 +588,7 @@ export default function orderList({ params, searchParams }) {
               >
                 Pridėti dalis
               </button>
-                         <form style={styles.laborAddForm} onSubmit={addLaborItem}>
+              <form style={styles.laborAddForm} onSubmit={addLaborItem}>
                 <input
                   className="app-input"
                   style={{ flex: "2 1 180px" }}
@@ -599,8 +632,6 @@ export default function orderList({ params, searchParams }) {
         {showPartAddingSection && returnPartAddingSection()}
         {showAddedParts && (
           <div style={styles.orderLists}>
-        
-
             <div style={styles.column}>
               <h2 style={text.sectionTitle}>Užsakymo dalys</h2>
 
@@ -612,7 +643,7 @@ export default function orderList({ params, searchParams }) {
                 )}
               </div>
             </div>
-                <div style={styles.column}>
+            <div style={styles.column}>
               <h2 style={text.sectionTitle}>Atlikti darbai</h2>
 
               <div style={layout.content}>
@@ -753,9 +784,16 @@ const styles = {
     width: "100%",
   },
   partAddingSection: {
+    display: "flex",
+    flexDirection: "column",
+    width: "100%",
+  },
+
+  partAddingSectionContent: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+    gridTemplateColumns: "1fr 1fr",
     gap: space.xl,
+    marginTop: space.md,
     width: "100%",
   },
   column: {
@@ -791,11 +829,11 @@ const styles = {
     fontSize: "0.8rem",
     color: colors.danger,
   },
-  partsLaborHeaderContainer:{
+  partsLaborHeaderContainer: {
     display: "flex",
-    flex:1,
+    flex: 1,
     flexDirection: "row",
     gap: space.md,
     justifyContent: "space-between",
-  }
+  },
 };

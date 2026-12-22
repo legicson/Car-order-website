@@ -13,6 +13,8 @@ import OrderCard from "./components/cards/OrderCard";
 import DeleteOrderDialog, {
   deleteTargetFromOrder,
 } from "./components/DeleteOrderDialog";
+// import {calculateOrderTotalPrice} from "./lib/money";
+
 
 export default function Home() {
   const router = useRouter();
