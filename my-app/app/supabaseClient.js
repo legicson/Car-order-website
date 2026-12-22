@@ -1,8 +1,16 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from "@supabase/supabase-js";
 
-// Šiuos duomenis rasite savo Supabase projekto nustatymuose (Settings -> API)
-const supabaseUrl = 'https://fvrndsdybnzbpreywclj.supabase.co';
-const supabaseAnonKey = 'sb_publishable_Do_KfhXIaQMe3LqqkGMCPw_rwUovgqR';
+// The database address comes from settings, not from the code:
+// - on your Mac: my-app/.env.local (test database)
+// - on Vercel: Settings -> Environment Variables (production database)
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
+// Stop with a clear message instead of silently connecting somewhere else.
+if (!supabaseUrl || !supabaseKey) {
+  throw new Error(
+    "Trūksta NEXT_PUBLIC_SUPABASE_URL arba NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (.env.local arba Vercel nustatymuose).",
+  );
+}
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createClient(supabaseUrl, supabaseKey);
