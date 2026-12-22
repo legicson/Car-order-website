@@ -424,9 +424,9 @@ export default function orderList({ params, searchParams }) {
     } else {
       const filteredParts = parts.filter((part) => {
         return (
-          part.partName.toLowerCase().includes(query) ||
-          part.partNumber.toLowerCase().includes(query) ||
-          part.replacement_code.toLowerCase().includes(query)
+          (part.partName ?? "").toLowerCase().includes(query) ||
+          (part.partNumber ?? "").toLowerCase().includes(query) ||
+          (part.replacement_code ?? "").toLowerCase().includes(query)
         );
       });
       return filteredParts;
@@ -440,8 +440,8 @@ export default function orderList({ params, searchParams }) {
         header={part.partName}
         details={
           <>
-            <p>Kodas: {part.partNumber}</p>
-            <p>Alt kodas: {part.replacement_code}</p>
+            {part.partNumber && <p>Kodas: {part.partNumber}</p>}
+            {part.replacement_code && <p>Alt kodas: {part.replacement_code}</p>}
           </>
         }
         price={returnPriceStack(
@@ -791,7 +791,7 @@ const styles = {
 
   partAddingSectionContent: {
     display: "grid",
-    gridTemplateColumns: "1fr 1fr",
+    gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
     gap: space.xl,
     marginTop: space.md,
     width: "100%",
