@@ -370,7 +370,9 @@ export default function Home() {
             >
               <span className="app-stat-label">Vykdomi užsakymai</span>
               <span className="app-stat-value">
-                {countByStatus("Active") + countByStatus("Finished") + countByStatus("Waiting for parts")}
+                {countByStatus("Active") +
+                  countByStatus("Finished") +
+                  countByStatus("Waiting for parts")}
               </span>
             </div>
             <div

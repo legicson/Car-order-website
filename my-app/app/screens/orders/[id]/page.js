@@ -48,6 +48,7 @@ export default function orderList({ params, searchParams }) {
   const [status, setStatus] = useState(null);
   const [createdAt, setCreatedAt] = useState(null);
   const [closedAt, setClosedAt] = useState(null);
+  const [paidAt, setPaidAt] = useState(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -217,6 +218,7 @@ export default function orderList({ params, searchParams }) {
         `
     id,
     created_at,
+    paid_at,
     closed_at,
     status,
     mileage,
@@ -247,6 +249,7 @@ export default function orderList({ params, searchParams }) {
       setStatus(data.status);
       setCreatedAt(data.created_at);
       setClosedAt(data.closed_at);
+      setPaidAt(data.paid_at);
     }
   };
 
@@ -280,7 +283,7 @@ export default function orderList({ params, searchParams }) {
       // closed_at is set by the set_order_closed_at trigger in the database
       // (supabase/migrations/001_orders_closed_at.sql); read it back so
       // "Uždarytas" updates without a reload.
-      .select("status, closed_at")
+      .select("status, closed_at, paid_at")
       .single();
 
     if (error) {
@@ -291,6 +294,7 @@ export default function orderList({ params, searchParams }) {
 
     setStatus(data.status);
     setClosedAt(data.closed_at);
+    setPaidAt(data.paid_at);
   };
 
   const returnOrderDetailsSection = () => {
@@ -540,6 +544,8 @@ export default function orderList({ params, searchParams }) {
           mileage={mileage}
           createdAt={createdAt}
           closedAt={closedAt}
+          paidAt={paidAt}
+          status={status} 
         />
 
         {showOrderDetailsSection && returnOrderDetailsSection()}

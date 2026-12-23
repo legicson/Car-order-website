@@ -22,7 +22,15 @@ const formatDateTime = (value) => {
   });
 };
 
-const CustomerCarInfo = ({ customer, car, mileage, createdAt, closedAt }) => {
+const CustomerCarInfo = ({
+  customer,
+  car,
+  mileage,
+  createdAt,
+  closedAt,
+  paidAt,
+  status,
+}) => {
   return (
     <div style={styles.root}>
       <Field label="Klientas" value={customer?.name} />
@@ -43,8 +51,12 @@ const CustomerCarInfo = ({ customer, car, mileage, createdAt, closedAt }) => {
       <div style={styles.field}>
         <span style={styles.label}>Sukurtas</span>
         <span style={styles.value}>{formatDateTime(createdAt) ?? "-"}</span>
-        <span style={{ ...styles.label, marginTop: space.sm }}>Uždarytas</span>
+        <span style={{ ...styles.label, marginTop: space.sm }}>
+          {status === "Canceled" ? "Atšauktas" : "Darbas baigtas"}
+        </span>
         <span style={styles.value}>{formatDateTime(closedAt) ?? "-"}</span>
+        <span style={{ ...styles.label, marginTop: space.sm }}>Apmokėtas</span>
+        <span style={styles.value}>{formatDateTime(paidAt) ?? "-"}</span>
       </div>
     </div>
   );
