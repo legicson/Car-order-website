@@ -9,7 +9,7 @@ Line numbers are from before these changes and shift as you add lines. If a numb
 - [x] 3. app/page.js
 - [x] 4. orders/[id]/page.js
 - [x] 5. CustomerCarInfo.js
-- [ ] 6. Test
+- [x] 6. Test
 - [ ] 7. Build and commit (build passes; the prop types and this file still need a commit)
 - [ ] 8. Go live
 
@@ -59,11 +59,11 @@ Run `npm run dev`. It uses the test DB. Open one order and change its status:
 
 Also check:
 
-- [ ] "Viso pelnas" on the home page goes up by the order's profit after Baigtas → Apmokėtas, and back down if you undo it.
-- [ ] A finished order stays under "Aktyvūs užsakymai" and disappears from there once it is paid.
-- [ ] The "Apmokėtas" button shows the right orders and count.
-- [ ] The dates are still there after reloading the order page.
-- [ ] The order page looks right at phone width.
+- [x] "Viso pelnas" on the home page goes up by the order's profit after Baigtas → Apmokėtas, and back down if you undo it.
+- [x] A finished order stays under "Aktyvūs užsakymai" and disappears from there once it is paid.
+- [x] The "Apmokėtas" button shows the right orders and count.
+- [x] The dates are still there after reloading the order page.
+- [x] The order page looks right at phone width.
 
 ## 7. Build and commit
 
