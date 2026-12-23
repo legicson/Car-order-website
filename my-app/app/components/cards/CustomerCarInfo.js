@@ -47,8 +47,13 @@ const CustomerCarInfo = ({
         label="Rida"
         value={mileage || mileage === 0 ? `${mileage} km` : undefined}
       />
-      {/* Both dates share one card, closing date under the creation date. */}
-      <div style={styles.field}>
+      <Field label="Sukurtas" value={formatDateTime(createdAt) ?? "-"} />
+      <Field
+        label={status === "Canceled" ? "Atšauktas" : "Darbas baigtas"}
+        value={formatDateTime(closedAt) ?? "-"}
+      />
+      <Field label="Apmokėtas" value={formatDateTime(paidAt) ?? "-"} />
+      {/* <div style={styles.field}>
         <span style={styles.label}>Sukurtas</span>
         <span style={styles.value}>{formatDateTime(createdAt) ?? "-"}</span>
         <span style={{ ...styles.label, marginTop: space.sm }}>
@@ -57,7 +62,7 @@ const CustomerCarInfo = ({
         <span style={styles.value}>{formatDateTime(closedAt) ?? "-"}</span>
         <span style={{ ...styles.label, marginTop: space.sm }}>Apmokėtas</span>
         <span style={styles.value}>{formatDateTime(paidAt) ?? "-"}</span>
-      </div>
+      </div> */}
     </div>
   );
 };
@@ -65,7 +70,7 @@ const CustomerCarInfo = ({
 const styles = {
   root: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
     gap: space.md,
   },
   field: {
