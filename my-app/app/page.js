@@ -15,7 +15,6 @@ import DeleteOrderDialog, {
 } from "./components/DeleteOrderDialog";
 // import {calculateOrderTotalPrice} from "./lib/money";
 
-
 export default function Home() {
   const router = useRouter();
   const [customers, setCustomers] = useState([]);
@@ -370,7 +369,9 @@ export default function Home() {
               style={{ "--stat-accent": colors.warning }}
             >
               <span className="app-stat-label">Vykdomi užsakymai</span>
-              <span className="app-stat-value">{countByStatus("Active") + countByStatus("Finished")}</span>
+              <span className="app-stat-value">
+                {countByStatus("Active") + countByStatus("Finished") + countByStatus("Waiting for parts")}
+              </span>
             </div>
             <div
               className="app-stat"
@@ -379,6 +380,15 @@ export default function Home() {
               <span className="app-stat-label">Laukia dalių</span>
               <span className="app-stat-value">
                 {countByStatus("Waiting for parts")}
+              </span>
+            </div>
+            <div
+              className="app-stat"
+              style={{ "--stat-accent": colors.danger }}
+            >
+              <span className="app-stat-label">Laukia apmokėjimo</span>
+              <span className="app-stat-value">
+                {countByStatus("Finished")}
               </span>
             </div>
             <div

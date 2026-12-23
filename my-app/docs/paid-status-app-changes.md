@@ -4,78 +4,33 @@ Branch: `newStatus`. The database part (`supabase/migrations/002_paid_status.sql
 
 Line numbers are from before these changes and shift as you add lines. If a number doesn't match, search for the "Find" text.
 
-- [ ] 1. StatusDropdown.js
-- [ ] 2. orders/page.js
-- [ ] 3. app/page.js
+- [x] 1. StatusDropdown.js
+- [x] 2. orders/page.js
+- [x] 3. app/page.js
 - [ ] 4. orders/[id]/page.js
 - [ ] 5. CustomerCarInfo.js
 - [ ] 6. Test
-- [ ] 7. Build and commit
+- [ ] 7. Build and commit (steps 1-3 are committed in `9659778`)
 - [ ] 8. Go live
 
 ---
 
-## 1. `app/components/StatusDropdown.js`
+## 1. `app/components/StatusDropdown.js` (done)
 
-You already added `Paid`. Two small fixes:
+- `Paid` ("Apmokėtas") added above `Canceled`.
+- `Finished` renamed to "Darbas baigtas".
+- Colors: Finished is blue, Paid is green.
 
-**Order in the menu.** Move the `Paid` line above `Canceled`, so the menu follows the order of the work:
+## 2. `app/screens/orders/page.js` (done)
 
-```js
-  { value: "Finished", label: "Baigtas" },
-  { value: "Paid", label: "Apmokėtas" },
-  { value: "Canceled", label: "Atšauktas" },
-```
+- "Apmokėtas" filter button added, "Baigti" renamed to "Darbas baigtas".
 
-**Background color.** It's now blue text on a green background. Use the matching blue background:
+## 3. `app/page.js` (done)
 
-```js
-  Paid: { color: colors.accent, backgroundColor: colors.accentSoft },
-```
-
-## 2. `app/screens/orders/page.js`
-
-Adds the "Apmokėti" filter button. In `STATUS_FILTERS` (line 16), add the `Paid` line after `Finished`:
-
-```js
-  { value: "Finished", label: "Baigti" },
-  { value: "Paid", label: "Apmokėti" },
-  { value: "Canceled", label: "Atšaukti" },
-```
-
-Nothing else changes here. "Visi" includes paid orders automatically.
-
-## 3. `app/page.js`
-
-Without these two changes, "Viso pelnas" drops every time an order is marked as paid.
-
-**Line 80: load paid orders too**
-
-Find:
-
-```js
-.in("status", ["Active", "Waiting for parts", "Finished"]);
-```
-
-Replace with:
-
-```js
-.in("status", ["Active", "Waiting for parts", "Finished", "Paid"]);
-```
-
-**Line 337: count paid orders in the profit**
-
-Find:
-
-```js
-.filter((order) => order.status === "Finished")
-```
-
-Replace with:
-
-```js
-.filter((order) => ["Finished", "Paid"].includes(order.status))
-```
+- Paid orders are loaded.
+- "Viso pelnas" counts **only Paid** orders.
+- Finished orders stay under "Aktyvūs užsakymai" until they are paid.
+- The "Vykdomi užsakymai" number counts Active + Finished.
 
 ## 4. `app/screens/orders/[id]/page.js`
 
@@ -84,8 +39,8 @@ Replace with:
 **Line 50: a place to keep the date.** Add below `closedAt`:
 
 ```js
-  const [closedAt, setClosedAt] = useState(null);
-  const [paidAt, setPaidAt] = useState(null);
+const [closedAt, setClosedAt] = useState(null);
+const [paidAt, setPaidAt] = useState(null);
 ```
 
 **Line 220, in `fetchOrderDetails`: load it from the database.** Add below `closed_at,`:
@@ -98,8 +53,8 @@ Replace with:
 **Line 249, in `fetchOrderDetails`: save it to state.** Add below `setClosedAt`:
 
 ```js
-      setClosedAt(data.closed_at);
-      setPaidAt(data.paid_at);
+setClosedAt(data.closed_at);
+setPaidAt(data.paid_at);
 ```
 
 **Lines 280-283, in `saveStatus`: read it back after a status change.** Replace the comment and the select with:
@@ -114,16 +69,16 @@ Replace with:
 **Line 293, in `saveStatus`: update the screen.** Add below `setClosedAt`:
 
 ```js
-    setClosedAt(data.closed_at);
-    setPaidAt(data.paid_at);
+setClosedAt(data.closed_at);
+setPaidAt(data.paid_at);
 ```
 
 **Line 542: pass it to the info card.** Add two lines below `closedAt={closedAt}`:
 
 ```jsx
-          closedAt={closedAt}
-          paidAt={paidAt}
-          status={status}
+closedAt = { closedAt };
+paidAt = { paidAt };
+status = { status };
 ```
 
 ## 5. `app/components/cards/CustomerCarInfo.js`
@@ -145,17 +100,19 @@ const CustomerCarInfo = ({
 **Lines 42-48: show the dates.** Replace the whole date block, from the "Both dates share one card" comment to its closing `</div>`, with:
 
 ```jsx
-      {/* All order dates share one card, in the order they happen. */}
-      <div style={styles.field}>
-        <span style={styles.label}>Sukurtas</span>
-        <span style={styles.value}>{formatDateTime(createdAt) ?? "-"}</span>
-        <span style={{ ...styles.label, marginTop: space.sm }}>
-          {status === "Canceled" ? "Atšauktas" : "Baigtas"}
-        </span>
-        <span style={styles.value}>{formatDateTime(closedAt) ?? "-"}</span>
-        <span style={{ ...styles.label, marginTop: space.sm }}>Apmokėtas</span>
-        <span style={styles.value}>{formatDateTime(paidAt) ?? "-"}</span>
-      </div>
+{
+  /* All order dates share one card, in the order they happen. */
+}
+<div style={styles.field}>
+  <span style={styles.label}>Sukurtas</span>
+  <span style={styles.value}>{formatDateTime(createdAt) ?? "-"}</span>
+  <span style={{ ...styles.label, marginTop: space.sm }}>
+    {status === "Canceled" ? "Atšauktas" : "Baigtas"}
+  </span>
+  <span style={styles.value}>{formatDateTime(closedAt) ?? "-"}</span>
+  <span style={{ ...styles.label, marginTop: space.sm }}>Apmokėtas</span>
+  <span style={styles.value}>{formatDateTime(paidAt) ?? "-"}</span>
+</div>;
 ```
 
 **Line 95: prop types.** Add below `closedAt`:
@@ -172,18 +129,19 @@ const CustomerCarInfo = ({
 
 Run `npm run dev`. It uses the test DB. Open one order and change its status:
 
-| Change | Baigtas date | Apmokėtas date |
-|---|---|---|
-| Vykdomas → Baigtas | now | - |
-| Baigtas → Apmokėtas | stays the same | now |
-| Apmokėtas → Baigtas | stays the same | - |
-| Apmokėtas → Atšauktas | now, label says "Atšauktas" | - |
-| Atšauktas → Vykdomas | - | - |
+| Change                | Baigtas date                | Apmokėtas date |
+| --------------------- | --------------------------- | -------------- |
+| Vykdomas → Baigtas    | now                         | -              |
+| Baigtas → Apmokėtas   | stays the same              | now            |
+| Apmokėtas → Baigtas   | stays the same              | -              |
+| Apmokėtas → Atšauktas | now, label says "Atšauktas" | -              |
+| Atšauktas → Vykdomas  | -                           | -              |
 
 Also check:
 
-- [ ] "Viso pelnas" on the home page is the same before and after Baigtas → Apmokėtas.
-- [ ] The "Apmokėti" button shows the right orders and count.
+- [ ] "Viso pelnas" on the home page goes up by the order's profit after Baigtas → Apmokėtas, and back down if you undo it.
+- [ ] A finished order stays under "Aktyvūs užsakymai" and disappears from there once it is paid.
+- [ ] The "Apmokėtas" button shows the right orders and count.
 - [ ] The dates are still there after reloading the order page.
 - [ ] The order page looks right at phone width.
 
@@ -225,7 +183,9 @@ Keep this order:
    ```
 
 3. On prod, correct or clear the closing dates of orders #49 and #50 if they came from testing. Check that no "Baigtas" order is still unpaid.
-4. Run this on prod **once** to mark the old finished orders as paid. Try it on the test DB first.
+4. Run this on prod **once**, right after the deploy, to mark the old finished orders as paid. Try it on the test DB first.
+
+   Until this runs, "Viso pelnas" shows 0.00 € and all old finished orders appear under "Aktyvūs užsakymai", because only Paid orders count as done.
 
    ```sql
    begin;
@@ -236,4 +196,5 @@ Keep this order:
    ```
 
    Don't run it again later: it would mark finished but unpaid orders as paid.
-5. Open the live app and check "Viso pelnas", the "Apmokėti" button and one old order.
+
+5. Open the live app and check "Viso pelnas", the "Apmokėtas" button and one old order.
