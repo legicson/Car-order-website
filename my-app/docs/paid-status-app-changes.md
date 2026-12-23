@@ -7,10 +7,10 @@ Line numbers are from before these changes and shift as you add lines. If a numb
 - [x] 1. StatusDropdown.js
 - [x] 2. orders/page.js
 - [x] 3. app/page.js
-- [ ] 4. orders/[id]/page.js
-- [ ] 5. CustomerCarInfo.js
+- [x] 4. orders/[id]/page.js
+- [x] 5. CustomerCarInfo.js
 - [ ] 6. Test
-- [ ] 7. Build and commit (steps 1-3 are committed in `9659778`)
+- [ ] 7. Build and commit (build passes; the prop types and this file still need a commit)
 - [ ] 8. Go live
 
 ---
@@ -30,98 +30,18 @@ Line numbers are from before these changes and shift as you add lines. If a numb
 - Paid orders are loaded.
 - "Viso pelnas" counts **only Paid** orders.
 - Finished orders stay under "Aktyvūs užsakymai" until they are paid.
-- The "Vykdomi užsakymai" number counts Active + Finished.
+- The "Vykdomi užsakymai" number counts all unpaid orders: Active + Waiting for parts + Finished.
+- New "Laukia apmokėjimo" number counts Finished orders.
 
-## 4. `app/screens/orders/[id]/page.js`
+## 4. `app/screens/orders/[id]/page.js` (done)
 
-`paid_at` goes next to `closed_at` everywhere.
+- `paid_at` is loaded with the order, read back after a status change, and passed to `CustomerCarInfo` together with `status`.
 
-**Line 50: a place to keep the date.** Add below `closedAt`:
+## 5. `app/components/cards/CustomerCarInfo.js` (done)
 
-```js
-const [closedAt, setClosedAt] = useState(null);
-const [paidAt, setPaidAt] = useState(null);
-```
-
-**Line 220, in `fetchOrderDetails`: load it from the database.** Add below `closed_at,`:
-
-```
-    closed_at,
-    paid_at,
-```
-
-**Line 249, in `fetchOrderDetails`: save it to state.** Add below `setClosedAt`:
-
-```js
-setClosedAt(data.closed_at);
-setPaidAt(data.paid_at);
-```
-
-**Lines 280-283, in `saveStatus`: read it back after a status change.** Replace the comment and the select with:
-
-```js
-      // closed_at and paid_at are set by the orders_set_closed_at trigger in
-      // the database (supabase/migrations/002_paid_status.sql); read them
-      // back so the dates update without a reload.
-      .select("status, closed_at, paid_at")
-```
-
-**Line 293, in `saveStatus`: update the screen.** Add below `setClosedAt`:
-
-```js
-setClosedAt(data.closed_at);
-setPaidAt(data.paid_at);
-```
-
-**Line 542: pass it to the info card.** Add two lines below `closedAt={closedAt}`:
-
-```jsx
-closedAt = { closedAt };
-paidAt = { paidAt };
-status = { status };
-```
-
-## 5. `app/components/cards/CustomerCarInfo.js`
-
-**Line 25: accept the new props**
-
-```js
-const CustomerCarInfo = ({
-  customer,
-  car,
-  mileage,
-  createdAt,
-  closedAt,
-  paidAt,
-  status,
-}) => {
-```
-
-**Lines 42-48: show the dates.** Replace the whole date block, from the "Both dates share one card" comment to its closing `</div>`, with:
-
-```jsx
-{
-  /* All order dates share one card, in the order they happen. */
-}
-<div style={styles.field}>
-  <span style={styles.label}>Sukurtas</span>
-  <span style={styles.value}>{formatDateTime(createdAt) ?? "-"}</span>
-  <span style={{ ...styles.label, marginTop: space.sm }}>
-    {status === "Canceled" ? "Atšauktas" : "Baigtas"}
-  </span>
-  <span style={styles.value}>{formatDateTime(closedAt) ?? "-"}</span>
-  <span style={{ ...styles.label, marginTop: space.sm }}>Apmokėtas</span>
-  <span style={styles.value}>{formatDateTime(paidAt) ?? "-"}</span>
-</div>;
-```
-
-**Line 95: prop types.** Add below `closedAt`:
-
-```js
-  closedAt: PropTypes.string,
-  paidAt: PropTypes.string,
-  status: PropTypes.string,
-```
+- [x] New props `paidAt` and `status`.
+- [x] "Sukurtas", "Darbas baigtas" / "Atšauktas" and "Apmokėtas" each have their own card.
+- [x] Prop types for `paidAt` and `status`.
 
 ---
 
@@ -156,7 +76,7 @@ git add -A
 ```
 
 ```bash
-git commit -m "Add Paid status with paid date"
+git commit -m "Add prop types for paid date and status"
 ```
 
 ## 8. Go live
@@ -164,7 +84,8 @@ git commit -m "Add Paid status with paid date"
 Keep this order:
 
 1. Run `002_paid_status.sql` on **prod**, if you haven't yet. Run `~/Backups/merselita/backup.sh` first.
-2. Merge and push, then wait for Vercel to finish:
+2. On prod, correct or clear the closing dates of orders #49 and #50 if they came from testing. Note any finished order that is still unpaid.
+3. Merge and push, then wait for Vercel to finish:
 
    ```bash
    git checkout main
@@ -182,7 +103,6 @@ Keep this order:
    git push
    ```
 
-3. On prod, correct or clear the closing dates of orders #49 and #50 if they came from testing. Check that no "Baigtas" order is still unpaid.
 4. Run this on prod **once**, right after the deploy, to mark the old finished orders as paid. Try it on the test DB first.
 
    Until this runs, "Viso pelnas" shows 0.00 € and all old finished orders appear under "Aktyvūs užsakymai", because only Paid orders count as done.
@@ -194,6 +114,8 @@ Keep this order:
    alter table public.orders enable trigger orders_set_closed_at;
    commit;
    ```
+
+   If some orders are still unpaid, leave them out by adding their numbers, for example `where status = 'Finished' and id not in (51, 52)`.
 
    Don't run it again later: it would mark finished but unpaid orders as paid.
 

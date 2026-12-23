@@ -110,6 +110,8 @@ CustomerCarInfo.propTypes = {
   mileage: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   createdAt: PropTypes.string,
   closedAt: PropTypes.string,
+  paidAt: PropTypes.string,
+  status: PropTypes.string,
 };
 
 export default CustomerCarInfo;
