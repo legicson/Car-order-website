@@ -17,7 +17,8 @@ const STATUS_FILTERS = [
   { value: "All", label: "Visi" },
   { value: "Active", label: "Vykdomi" },
   { value: "Waiting for parts", label: "Laukia dalių" },
-  { value: "Finished", label: "Baigti" },
+  { value: "Finished", label: "Darbas baigtas" },
+  { value: "Paid", label: "Apmokėtas" },
   { value: "Canceled", label: "Atšaukti" },
 ];
 

@@ -6,17 +6,19 @@ import { colors, radius, shadow, space } from "../theme";
 export const STATUSES = [
   { value: "Active", label: "Vykdomas" },
   { value: "Waiting for parts", label: "Laukia dalių" },
-  { value: "Finished", label: "Baigtas" },
+  { value: "Finished", label: "Darbas baigtas" },
+  { value: "Paid", label: "Apmokėtas" },
   { value: "Canceled", label: "Atšauktas" },
 ];
 
 const STATUS_COLORS = {
   Active: { color: colors.warning, backgroundColor: colors.warningSoft },
-  Finished: { color: colors.success, backgroundColor: colors.successSoft },
   "Waiting for parts": {
     color: colors.danger,
     backgroundColor: colors.dangerSoft,
   },
+  Finished: { color: colors.accent, backgroundColor: colors.accentSoft },
+  Paid: { color: colors.success, backgroundColor: colors.successSoft },
   Canceled: { color: colors.textMuted, backgroundColor: colors.bg },
 };
 

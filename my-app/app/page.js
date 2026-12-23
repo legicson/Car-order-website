@@ -77,7 +77,7 @@ export default function Home() {
       )
     `,
       )
-      .in("status", ["Active", "Waiting for parts", "Finished"]);
+      .in("status", ["Active", "Waiting for parts", "Finished", "Paid"]);
 
     if (error) {
       console.error("Error fetching all orders:", error);
@@ -334,7 +334,7 @@ export default function Home() {
 
   const calculateOrderTotalProfit = () => {
     return orders
-      .filter((order) => order.status === "Finished")
+      .filter((order) => order.status === "Paid")
       .reduce(
         (sum, order) =>
           sum +
@@ -348,7 +348,7 @@ export default function Home() {
     orders.filter((order) => order.status === status).length;
 
   const activeOrders = orders.filter((order) =>
-    ["Active", "Waiting for parts"].includes(order.status),
+    ["Active", "Waiting for parts", "Finished"].includes(order.status),
   );
 
   return (
@@ -370,7 +370,7 @@ export default function Home() {
               style={{ "--stat-accent": colors.warning }}
             >
               <span className="app-stat-label">Vykdomi užsakymai</span>
-              <span className="app-stat-value">{countByStatus("Active")}</span>
+              <span className="app-stat-value">{countByStatus("Active") + countByStatus("Finished")}</span>
             </div>
             <div
               className="app-stat"
