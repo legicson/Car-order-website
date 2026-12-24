@@ -6,7 +6,7 @@ import { colors, radius, shadow, space } from "../theme";
 export const STATUSES = [
   { value: "Active", label: "Vykdomas" },
   { value: "Waiting for parts", label: "Laukia dalių" },
-  { value: "Finished", label: "Darbas baigtas" },
+  { value: "Finished", label: "Atliktas" },
   { value: "Paid", label: "Apmokėtas" },
   { value: "Canceled", label: "Atšauktas" },
 ];

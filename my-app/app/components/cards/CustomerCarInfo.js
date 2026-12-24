@@ -49,7 +49,7 @@ const CustomerCarInfo = ({
       />
       <Field label="Sukurtas" value={formatDateTime(createdAt) ?? "-"} />
       <Field
-        label={status === "Canceled" ? "Atšauktas" : "Darbas baigtas"}
+        label={status === "Canceled" ? "Atšauktas" : "Atliktas"}
         value={formatDateTime(closedAt) ?? "-"}
       />
       <Field label="Apmokėtas" value={formatDateTime(paidAt) ?? "-"} />
