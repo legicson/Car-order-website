@@ -16,8 +16,10 @@ export default function cars({ children }) {
   const [showPartForm, setShowPartForm] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
   const [showLaborForm, setShowLaborForm] = useState(false);
+  const [chosenType, setChosenType] = useState("parts");
 
   const [parts, setParts] = useState([]);
+  const [labors, setLabors] = useState([]);
   const [search, setSearch] = useState("");
 
   const [partName, setPartName] = useState("");
@@ -26,27 +28,6 @@ export default function cars({ children }) {
   const [replacementCode, setReplacementCode] = useState("");
   const [profitPercentage, setProfitPercentage] = useState("");
   const [selectedPart, setSelectedPart] = useState(null);
-
-  const addPart = async () => {
-    const normalizedPrice = parseFloat(String(partPrice).replace(",", "."));
-    const { error } = await supabase.from("parts").insert([
-      {
-        partName: partName,
-        price: normalizedPrice,
-        partNumber: partNumber,
-        replacement_code: replacementCode,
-        profit_percentage: profitPercentage,
-      },
-    ]);
-
-    if (error) {
-      console.error("Klaida pridedant dalį:", error.message);
-    } else {
-      setShowPartForm(false);
-      resetValues();
-      fetchParts(); // Atkuriame dalis po pridėjimo
-    }
-  };
 
   const editPart = async (partId) => {
     const normalizedPrice = parseFloat(String(partPrice).replace(",", "."));
@@ -84,12 +65,6 @@ export default function cars({ children }) {
     }
   };
 
-  const handlePartAdding = (e) => {
-    e.preventDefault();
-    addPart();
-    resetValues();
-  };
-
   const handlePartEdit = (e) => {
     e.preventDefault();
     editPart(selectedPart.id);
@@ -121,14 +96,27 @@ export default function cars({ children }) {
     }
   };
 
-  const fetchLabors = {
-    //to be done later
+  const fetchLabors = async () => {
+    const { data, error } = await supabase
+      .from("labor_templates")
+      .select("*")
+      .eq("active", true);
+
+    if (error) {
+      console.error("Klaida gaunant darbus:", error.message);
+    } else {
+      setLabors(data.sort((a, b) => new Date(b.id) - new Date(a.id)));
+    }
+    console.log(data);
   };
 
   useEffect(() => {
     fetchParts();
   }, [showPartForm]);
 
+  useEffect(() => {
+    fetchLabors();
+  }, [showLaborForm]);
   const query = search.trim().toLowerCase();
 
   const filteredParts = query
@@ -199,6 +187,18 @@ export default function cars({ children }) {
                 placeholder="Ieškoti pagal pavadinimą arba kodą"
                 label="Ieškoti dalių"
               />
+              <button
+                className={`app-chip${chosenType === "parts" ? " is-active" : ""}`}
+                onClick={() => setChosenType("parts")}
+              >
+                <span>Dalys</span>
+              </button>
+              <button
+                className={`app-chip${chosenType === "labors" ? " is-active" : ""}`}
+                onClick={() => setChosenType("labors")}
+              >
+                <span>Darbai</span>
+              </button>
             </div>
           )}
 
@@ -225,7 +225,11 @@ export default function cars({ children }) {
       )}
 
       {showLaborForm && (
-        <NewLaborFlow showLaborForm={showLaborForm} setShowLaborForm={setShowLaborForm} fetchLabors={fetchLabors} />
+        <NewLaborFlow
+          showLaborForm={showLaborForm}
+          setShowLaborForm={setShowLaborForm}
+          fetchLabors={fetchLabors}
+        />
       )}
 
       {showEditForm && (
@@ -258,4 +262,6 @@ const styles = {
     justifyContent: "center",
     width: "100%",
   },
+  isActive: {},
+  isPassive: {},
 };
