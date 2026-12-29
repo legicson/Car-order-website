@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { supabase } from "@/app/supabaseClient";
-import AddPartForm from "@/app/components/forms/AddPartForm";
+import PartForm from "@/app/components/forms/PartForm";
 import { parseDecimal } from "@/app/lib/numbers";
 import formStyles from "../UI/formStyles";
 

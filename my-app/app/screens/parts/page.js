@@ -1,7 +1,7 @@
 "use client";
 
 import CustomButton from "@/app/components/UI/CustomButton";
-import AddPartForm from "@/app/components/forms/AddPartForm";
+import PartForm from "@/app/components/forms/PartForm";
 import { useState, useEffect } from "react";
 import PartsCard from "@/app/components/cards/PartsCard";
 import SearchInput from "@/app/components/UI/SearchInput";
@@ -230,7 +230,7 @@ export default function cars({ children }) {
 
       {showEditForm && (
         <div style={styles.formWrapper}>
-          <AddPartForm
+          <PartForm
             partName={partName}
             setPartName={setPartName}
             partPrice={partPrice}

@@ -5,7 +5,7 @@ import formStyles from "../UI/formStyles";
 
 const NAME_MIN_LENGTH = 3;
 
-export default function AddPartForm({
+export default function PartForm({
   partName,
   setPartName,
   partPrice,
