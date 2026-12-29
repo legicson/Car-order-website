@@ -172,10 +172,16 @@ export default function cars({ children }) {
                   : `${parts.length} ${parts.length === 1 ? "dalis" : "dalys"} sandėlyje`}
               </p>
             </div>
-            <CustomButton
-              ButtonText="+ Pridėti dalį"
-              onClick={() => setShowPartForm(true)}
-            />
+            <div>
+              <CustomButton
+                ButtonText="+ Pridėti dalį"
+                onClick={() => setShowPartForm(true)}
+              />
+              <CustomButton
+                ButtonText="+ Pridėti darbą"
+                onClick={() => setShowPartForm(true)}
+              />
+            </div>
           </div>
 
           {parts.length > 0 && (

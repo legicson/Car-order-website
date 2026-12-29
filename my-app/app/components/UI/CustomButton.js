@@ -7,6 +7,7 @@ function CustomButton({
 }) {
   return (
     <button
+      style={{ marginRight: "1rem" }}
       type={type}
       className={`app-btn app-btn-${variant}`}
       onClick={onClick}
