@@ -119,16 +119,37 @@ export default function cars({ children }) {
   }, [showLaborForm]);
   const query = search.trim().toLowerCase();
 
-  const filteredParts = query
-    ? parts.filter((part) => {
-        const name = String(part.partName ?? "").toLowerCase();
-        const number = String(part.partNumber ?? "").toLowerCase();
-        return name.includes(query) || number.includes(query);
-      })
-    : parts;
+  const arrayType = {
+    parts: parts,
+  };
 
+  const filteredParts = () => {
+    if (query) {
+      if (chosenType === "parts") {
+        return parts.filter((part) => {
+          const name = String(part.partName ?? "").toLowerCase();
+          const number = String(part.partNumber ?? "").toLowerCase();
+          return name.includes(query) || number.includes(query);
+        });
+      } else {
+        return labors.filter((labor) => {
+          const name = String(labor.name ?? "").toLowerCase();
+          const type = String(labor.labor_type ?? "").toLowerCase();
+          return name.includes(query) || type.includes(query);
+        });
+      }
+    } else {
+      if (chosenType === "parts") {
+        return parts;
+      } else {
+        return labors;
+      }
+    }
+  };
+
+  const filteredItems = filteredParts();
   const showParts = () => {
-    return filteredParts.map((part) => (
+    return filteredItems.map((part) => (
       <PartsCard
         key={part.id}
         header={part.partName}
@@ -163,7 +184,7 @@ export default function cars({ children }) {
               <h1 style={text.pageTitle}>Dalys</h1>
               <p style={layout.subtitle}>
                 {query
-                  ? `Rasta ${filteredParts.length} iš ${parts.length}`
+                  ? `Rasta ${filteredItems.length} iš ${parts.length}`
                   : `${parts.length} ${parts.length === 1 ? "dalis" : "dalys"} sandėlyje`}
               </p>
             </div>
@@ -205,7 +226,7 @@ export default function cars({ children }) {
           <div style={layout.list}>
             {parts.length === 0 ? (
               <p style={layout.emptyState}>Dalių dar nėra</p>
-            ) : filteredParts.length === 0 ? (
+            ) : filteredItems.length === 0 ? (
               <p style={layout.emptyState}>
                 Pagal „{search.trim()}“ dalių nerasta
               </p>
