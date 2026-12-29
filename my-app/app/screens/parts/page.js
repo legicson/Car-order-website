@@ -7,6 +7,7 @@ import PartsCard from "@/app/components/cards/PartsCard";
 import SearchInput from "@/app/components/UI/SearchInput";
 import { layout, text } from "@/app/theme";
 import NewPartFlow from "@/app/components/forms/NewPartFlow";
+import NewLaborFlow from "@/app/components/forms/NewLaborFlow";
 import { parseDecimal } from "@/app/lib/numbers";
 
 import { supabase } from "../../supabaseClient";
@@ -14,6 +15,8 @@ import { supabase } from "../../supabaseClient";
 export default function cars({ children }) {
   const [showPartForm, setShowPartForm] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
+  const [showLaborForm, setShowLaborForm] = useState(false);
+
   const [parts, setParts] = useState([]);
   const [search, setSearch] = useState("");
 
@@ -118,6 +121,10 @@ export default function cars({ children }) {
     }
   };
 
+  const fetchLabors = {
+    //to be done later
+  };
+
   useEffect(() => {
     fetchParts();
   }, [showPartForm]);
@@ -161,7 +168,7 @@ export default function cars({ children }) {
 
   return (
     <div className="app-page" style={layout.page}>
-      {!showPartForm && !showEditForm && (
+      {!showPartForm && !showLaborForm && !showEditForm && (
         <>
           <div style={layout.header}>
             <div>
@@ -179,7 +186,7 @@ export default function cars({ children }) {
               />
               <CustomButton
                 ButtonText="+ Pridėti darbą"
-                onClick={() => setShowPartForm(true)}
+                onClick={() => setShowLaborForm(true)}
               />
             </div>
           </div>
@@ -215,6 +222,10 @@ export default function cars({ children }) {
           setShowPartForm={setShowPartForm}
           fetchParts={fetchParts}
         />
+      )}
+
+      {showLaborForm && (
+        <NewLaborFlow showLaborForm={showLaborForm} setShowLaborForm={setShowLaborForm} fetchLabors={fetchLabors} />
       )}
 
       {showEditForm && (
