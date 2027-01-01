@@ -152,9 +152,9 @@ export default function cars({ children }) {
     return filteredItems.map((part) => (
       <PartsCard
         key={part.id}
-        header={part.partName}
-        details={part.partNumber}
-        price={part.price}
+        header={chosenType === "parts" ? part.partName : part.name}
+        details={chosenType === "parts" ? part.partNumber : part.labor_type}
+        price={chosenType === "parts" ? part.price : part.default_price}
         onDelete={() => handlePartDelete(part.id)}
         onClick={() => onPartCardClick(part)}
       />
