@@ -13,6 +13,7 @@ export default function NewPartFlow({
   const [partNumber, setPartNumber] = useState("");
   const [replacementCode, setReplacementCode] = useState("");
   const [profitPercentage, setProfitPercentage] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const resetValues = () => {
     setPartName("");
@@ -24,12 +25,14 @@ export default function NewPartFlow({
 
   const handlePartAdding = (e) => {
     e.preventDefault();
+    if (saving) return; // a double-click would create the part twice
     addPart();
   };
 
   const addPart = async () => {
     const normalizedPrice = parseFloat(String(partPrice).replace(",", "."));
     const profit = parseDecimal(profitPercentage);
+    setSaving(true);
     const { error } = await supabase.from("parts").insert([
       {
         partName: partName,
@@ -39,9 +42,11 @@ export default function NewPartFlow({
         profit_percentage: profit,
       },
     ]);
+    setSaving(false);
 
     if (error) {
       console.error("Klaida pridedant dalį:", error.message);
+      alert("Nepavyko pridėti dalies: " + error.message);
     } else {
       setShowPartForm(false);
       resetValues();

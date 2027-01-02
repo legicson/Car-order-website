@@ -14,6 +14,11 @@ import SearchInput from "@/app/components/UI/SearchInput";
 // already numbers; the guards are for rows saved before the columns existed.
 const toAmount = (value) => Number(value) || 0;
 
+// One rule for typed prices: comma or dot, at most 2 decimals.
+const PRICE_PATTERN = /^\d+([.,]\d{1,2})?$/;
+const PRICE_ERROR =
+  "Kaina turi būti skaičius su ne daugiau nei 2 skaičiais po kablelio.";
+
 const formatPrice = (value) => `${toAmount(value).toFixed(2)} €`;
 
 // Retail = the part's own price plus its profit margin, rounded to cents.
@@ -29,6 +34,7 @@ export default function orderList({ params, searchParams }) {
   const router = useRouter();
   const [showPartAddingSection, setShowPartAddingSection] = useState(false);
   const [showAddedParts, setShowAddedParts] = useState(true);
+  const [showLaborAddingSection, setShowLaborAddingSection] = useState(false);
   const [showOrderDetailsSection, setShowOrderDetailsSection] = useState(false);
 
   const { id } = use(params);
@@ -37,6 +43,7 @@ export default function orderList({ params, searchParams }) {
   const [car, setCar] = useState(null);
   const [customer, setCustomer] = useState(null);
   const [parts, setParts] = useState([]);
+  const [labors, setLabors] = useState([]);
   const [orderItems, setOrderItems] = useState([]);
   const [totalPrice, setTotalPrice] = useState(0);
   const [totalRetailPrice, setTotalRetailPrice] = useState(0);
@@ -45,14 +52,21 @@ export default function orderList({ params, searchParams }) {
   const [laborName, setLaborName] = useState("");
   const [laborPrice, setLaborPrice] = useState("");
   const [laborError, setLaborError] = useState("");
+  const [editingLaborId, setEditingLaborId] = useState(null); // null = none
+  const [editedLaborPrice, setEditedLaborPrice] = useState("");
+  const [laborEditError, setLaborEditError] = useState("");
+  const [savingLaborPrice, setSavingLaborPrice] = useState(false);
   const [status, setStatus] = useState(null);
   const [createdAt, setCreatedAt] = useState(null);
   const [closedAt, setClosedAt] = useState(null);
   const [paidAt, setPaidAt] = useState(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [search, setSearch] = useState("");
+  const [savingParts, setSavingParts] = useState(false);
 
   const [addedParts, setAddedParts] = useState([]);
+  const [addedLabors, setAddedLabors] = useState([]);
+  const [savingLabors, setSavingLabors] = useState(false);
 
   const totalLabor = laborItems.reduce(
     (sum, item) => sum + toAmount(item.price),
@@ -62,6 +76,7 @@ export default function orderList({ params, searchParams }) {
   useEffect(() => {
     fetchOrderDetails();
     fetchParts();
+    fetchLabors();
     fetchLaborItems();
   }, []);
 
@@ -74,12 +89,28 @@ export default function orderList({ params, searchParams }) {
   }, [orderItems]);
 
   const fetchParts = async () => {
-    const { data, error } = await supabase.from("parts").select("*");
+    const { data, error } = await supabase
+      .from("parts")
+      .select("*")
+      .eq("active", true);
 
     if (error) {
       console.error("Klaida gaunant dalis:", error.message);
     } else {
       setParts(data);
+    }
+  };
+
+  const fetchLabors = async () => {
+    const { data, error } = await supabase
+      .from("labor_templates")
+      .select("*")
+      .eq("active", true);
+
+    if (error) {
+      console.error("Klaida gaunant darbus:", error.message);
+    } else {
+      setLabors(data);
     }
   };
 
@@ -100,7 +131,9 @@ export default function orderList({ params, searchParams }) {
     const { data, error } = await supabase
       .from("labor_items")
       .select("*")
-      .eq("order_id", id);
+      .eq("order_id", id)
+      // Without this an edited line moves to the end after a reload.
+      .order("id");
 
     if (error) {
       console.error("Klaida gaunant darbus:", error.message);
@@ -111,19 +144,18 @@ export default function orderList({ params, searchParams }) {
 
   const addLaborItem = async (e) => {
     e.preventDefault();
+    if (savingLabors) return; // a double-click would add it twice
     if (!laborName.trim()) return;
 
-    // Same rule as the part price: comma or dot, at most 2 decimals. The
-    // field used to be type="number", which on a Lithuanian-locale PC read
+    // The field used to be type="number", which on a Lithuanian-locale PC read
     // "50,5" as empty and saved the job as 0 €.
     const trimmedPrice = laborPrice.trim();
-    if (!/^\d+([.,]\d{1,2})?$/.test(trimmedPrice)) {
-      setLaborError(
-        "Kaina turi būti skaičius su ne daugiau nei 2 skaičiais po kablelio.",
-      );
+    if (!PRICE_PATTERN.test(trimmedPrice)) {
+      setLaborError(PRICE_ERROR);
       return;
     }
 
+    setSavingLabors(true);
     const { data, error } = await supabase
       .from("labor_items")
       .insert([
@@ -134,16 +166,96 @@ export default function orderList({ params, searchParams }) {
         },
       ])
       .select();
+    setSavingLabors(false);
 
     if (error) {
       console.error("Klaida pridedant darbą:", error.message);
       setLaborError("Nepavyko pridėti darbo: " + error.message);
     } else {
-      setLaborItems([...laborItems, data[0]]);
+      setLaborItems((prev) => [...prev, data[0]]);
       setLaborName("");
       setLaborPrice("");
       setLaborError("");
     }
+  };
+
+  // Name, price and type are copied from the list, so changing the list later
+  // does not change this order.
+  const addSelectedLabors = async () => {
+    if (addedLabors.length > 0) {
+      const rows = addedLabors.map((labor) => ({
+        order_id: id,
+        template_id: labor.id,
+        name: labor.name,
+        price: toAmount(labor.default_price),
+        labor_type: labor.labor_type,
+      }));
+
+      setSavingLabors(true);
+      const { data, error } = await supabase
+        .from("labor_items")
+        .insert(rows)
+        .select();
+      setSavingLabors(false);
+
+      if (error) {
+        console.error("Klaida pridedant darbus:", error.message);
+        alert("Nepavyko pridėti darbų: " + error.message);
+        return;
+      }
+
+      setLaborItems((prev) => [...prev, ...data]);
+    }
+
+    setAddedLabors([]);
+    setSearch("");
+    setShowLaborAddingSection(false);
+    setShowAddedParts(true);
+  };
+
+  const startLaborEdit = (item) => {
+    setEditingLaborId(item.id);
+    setEditedLaborPrice(String(item.price ?? ""));
+    setLaborEditError("");
+  };
+
+  const cancelLaborEdit = () => {
+    setEditingLaborId(null);
+    setLaborEditError("");
+  };
+
+  // Changes the price on this order only; the default price in the labor list
+  // (labor_templates) stays as it is.
+  const saveLaborPrice = async (e) => {
+    e.preventDefault();
+    if (savingLaborPrice) return;
+
+    const trimmedPrice = editedLaborPrice.trim();
+    if (!PRICE_PATTERN.test(trimmedPrice)) {
+      setLaborEditError(PRICE_ERROR);
+      return;
+    }
+
+    setSavingLaborPrice(true);
+    const { data, error } = await supabase
+      .from("labor_items")
+      .update({ price: parseDecimal(trimmedPrice) })
+      .eq("id", editingLaborId)
+      // single() turns an update that changed no row into an error.
+      .select()
+      .single();
+    setSavingLaborPrice(false);
+
+    if (error) {
+      console.error("Klaida keičiant darbo kainą:", error.message);
+      setLaborEditError("Nepavyko pakeisti kainos: " + error.message);
+      return;
+    }
+
+    setLaborItems((prev) =>
+      prev.map((item) => (item.id === data.id ? data : item)),
+    );
+    cancelLaborEdit();
   };
 
   const deleteLaborItem = async (laborItemId) => {
@@ -157,7 +269,7 @@ export default function orderList({ params, searchParams }) {
       return;
     }
 
-    setLaborItems(laborItems.filter((item) => item.id !== laborItemId));
+    setLaborItems((prev) => prev.filter((item) => item.id !== laborItemId));
   };
 
   const calculateOrderTotals = () => {
@@ -185,10 +297,12 @@ export default function orderList({ params, searchParams }) {
       return;
     }
 
-    setOrderItems(orderItems.filter((item) => item.id !== orderItemId));
+    setOrderItems((prev) => prev.filter((item) => item.id !== orderItemId));
   };
 
   const addOrderItems = async () => {
+    if (savingParts) return;
+
     const rows = addedParts.map((part) => ({
       order_id: id,
       part_id: part.id,
@@ -197,7 +311,9 @@ export default function orderList({ params, searchParams }) {
       retail_price: calculateRetailPrice(part.price, part.profit_percentage),
     }));
 
+    setSavingParts(true);
     const { error } = await supabase.from("order_items").insert(rows);
+    setSavingParts(false);
 
     if (error) {
       console.error("Klaida pridedant užsakymo elementą:", error.message);
@@ -353,6 +469,18 @@ export default function orderList({ params, searchParams }) {
     ));
   };
 
+  const returnAddedLabors = () => {
+    return addedLabors.map((labor) => (
+      <PartsCard
+        key={labor.id}
+        onClick={() => removeLaborCard(labor.id)}
+        header={labor.name}
+        details={labor.labor_type && <p>Tipas: {labor.labor_type}</p>}
+        price={formatPrice(labor.default_price)}
+      />
+    ));
+  };
+
   const returnPartAddingSection = () => {
     return (
       <div style={styles.partAddingSection}>
@@ -385,7 +513,39 @@ export default function orderList({ params, searchParams }) {
     );
   };
 
-  const selectCard = (id) => {
+  const returnLabAddingSection = () => {
+    return (
+      <div style={styles.partAddingSection}>
+        <div>
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Ieškoti darbo..."
+            label="Ieškoti darbų"
+          />
+        </div>
+
+        <div style={styles.partAddingSectionContent}>
+          <div style={styles.column}>
+            <h2 style={text.sectionTitle}>Galimi darbai</h2>
+            <div style={layout.content}>{returnAvailableLabors()}</div>
+          </div>
+          <div style={styles.column}>
+            <h2 style={text.sectionTitle}>Pasirinkti darbai</h2>
+            <div style={layout.content}>
+              {addedLabors.length === 0 ? (
+                <p style={layout.emptyState}>Dar nieko nepasirinkta</p>
+              ) : (
+                returnAddedLabors()
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const selectPartCard = (id) => {
     const selectedPart = parts.find((part) => part.id === id);
     if (!selectedPart) return;
 
@@ -400,6 +560,20 @@ export default function orderList({ params, searchParams }) {
     } else {
       setAddedParts([...addedParts, { ...selectedPart, quantity: 1 }]);
     }
+  };
+
+  // Labor lines have no quantity, so a job can be picked once; it leaves the
+  // available list until it is removed from the selection.
+  const selectLaborCard = (id) => {
+    const selectedLabor = labors.find((labor) => labor.id === id);
+    if (!selectedLabor) return;
+    if (addedLabors.some((labor) => labor.id === id)) return;
+
+    setAddedLabors([...addedLabors, selectedLabor]);
+  };
+
+  const removeLaborCard = (id) => {
+    setAddedLabors(addedLabors.filter((labor) => labor.id !== id));
   };
 
   const removeCard = (id) => {
@@ -434,6 +608,20 @@ export default function orderList({ params, searchParams }) {
     }
   };
 
+  const filteredLabors = () => {
+    if (query === "") {
+      return labors;
+    } else {
+      const filteredLabors = labors.filter((labor) => {
+        return (
+          (labor.name ?? "").toLowerCase().includes(query) ||
+          (labor.labor_type ?? "").toLowerCase().includes(query)
+        );
+      });
+      return filteredLabors;
+    }
+  };
+
   const returnAvailableParts = () => {
     if (filteredParts().length === 0) {
       return <p style={layout.emptyState}>Nėra dalių</p>;
@@ -452,7 +640,25 @@ export default function orderList({ params, searchParams }) {
           calculateRetailPrice(part.price, part.profit_percentage),
           part.price,
         )}
-        onClick={() => selectCard(part.id)}
+        onClick={() => selectPartCard(part.id)}
+      />
+    ));
+  };
+
+  const returnAvailableLabors = () => {
+    const filtered = filteredLabors().filter(
+      (labor) => !addedLabors.some((added) => added.id === labor.id),
+    );
+    if (filtered.length === 0) {
+      return <p style={layout.emptyState}>Nėra darbų</p>;
+    }
+    return filtered.map((labor) => (
+      <PartsCard
+        key={labor.id}
+        header={labor.name}
+        details={labor.labor_type && <p>Tipas: {labor.labor_type}</p>}
+        price={formatPrice(labor.default_price)}
+        onClick={() => selectLaborCard(labor.id)}
       />
     ));
   };
@@ -462,14 +668,13 @@ export default function orderList({ params, searchParams }) {
       <PartsCard
         key={orderItem.id}
         onDelete={() => deleteOrderItem(orderItem.id)}
-        header={
-          parts.find((part) => part.id === orderItem.part_id)?.partName ||
-          "Nežinoma dalis"
-        }
+        // From the order line itself: `parts` holds only active parts, and a
+        // part deleted from the list must keep its name on old orders.
+        header={orderItem.parts?.partName || "Nežinoma dalis"}
         details={
           <>
             <p>Kiekis: {orderItem.quantity}</p>
-            {orderItem.parts.partNumber && (
+            {orderItem.parts?.partNumber && (
               <p>Kodas: {orderItem.parts.partNumber}</p>
             )}
           </>
@@ -482,15 +687,90 @@ export default function orderList({ params, searchParams }) {
     ));
   };
 
-  const showLaborItems = () =>
-    laborItems.map((item) => (
-      <PartsCard
-        key={item.id}
-        header={item.name}
-        price={formatPrice(item.price)}
-        onDelete={() => deleteLaborItem(item.id)}
+  const returnLaborPrice = (item) => (
+    <span style={styles.laborPriceView}>
+      {formatPrice(item.price)}
+      <button
+        type="button"
+        className="app-btn app-btn-secondary"
+        aria-label={`Keisti kainą: ${item.name}`}
+        disabled={savingLaborPrice}
+        onClick={() => startLaborEdit(item)}
+      >
+        Keisti
+      </button>
+    </span>
+  );
+
+  const returnLaborPriceForm = (item) => (
+    <form className="app-price-form" onSubmit={saveLaborPrice} noValidate>
+      <input
+        className="app-input"
+        style={{ flex: "1 1 80px", minWidth: 0 }}
+        type="text"
+        inputMode="decimal"
+        autoFocus
+        value={editedLaborPrice}
+        onChange={(e) => {
+          setEditedLaborPrice(e.target.value);
+          if (laborEditError) setLaborEditError("");
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && !savingLaborPrice) cancelLaborEdit();
+        }}
+        placeholder="Kaina €"
+        aria-label={`Kaina: ${item.name}`}
+        aria-invalid={laborEditError ? true : undefined}
+        aria-describedby={laborEditError ? "labor-edit-error" : undefined}
       />
-    ));
+      <button
+        type="submit"
+        className="app-btn app-btn-primary"
+        aria-label="Išsaugoti"
+        disabled={savingLaborPrice}
+      >
+        ✓
+      </button>
+      <button
+        type="button"
+        className="app-btn app-btn-secondary"
+        aria-label="Atšaukti"
+        disabled={savingLaborPrice}
+        onClick={cancelLaborEdit}
+      >
+        ✕
+      </button>
+    </form>
+  );
+
+  const showLaborItems = () =>
+    laborItems.map((item) => {
+      const isEditing = item.id === editingLaborId;
+
+      return (
+        <PartsCard
+          key={item.id}
+          header={item.name}
+          details={
+            isEditing &&
+            laborEditError && (
+              <span
+                id="labor-edit-error"
+                role="alert"
+                style={styles.laborError}
+              >
+                {laborEditError}
+              </span>
+            )
+          }
+          price={
+            isEditing ? returnLaborPriceForm(item) : returnLaborPrice(item)
+          }
+          // Hidden while editing, so its × is not mistaken for "cancel".
+          onDelete={isEditing ? undefined : () => deleteLaborItem(item.id)}
+        />
+      );
+    });
 
   const returnToOrders = () => {
     if (mileage === "") {
@@ -545,7 +825,7 @@ export default function orderList({ params, searchParams }) {
           createdAt={createdAt}
           closedAt={closedAt}
           paidAt={paidAt}
-          status={status} 
+          status={status}
         />
 
         {showOrderDetailsSection && returnOrderDetailsSection()}
@@ -582,16 +862,35 @@ export default function orderList({ params, searchParams }) {
         <div style={styles.partsHeaderContainer}>
           {showAddedParts && (
             <div style={styles.partsLaborHeaderContainer}>
-              <button
-                className="app-btn app-btn-secondary"
-                style={{ backgroundColor: "green", color: "white" }}
-                onClick={() => {
-                  setShowPartAddingSection(!showPartAddingSection);
-                  setShowAddedParts(!showAddedParts);
+              <div
+                style={{
+                  display: "flex",
+                  gap: "10px",
                 }}
               >
-                Pridėti dalis
-              </button>
+                <button
+                  className="app-btn app-btn-secondary"
+                  style={{ backgroundColor: "green", color: "white" }}
+                  onClick={() => {
+                    setShowPartAddingSection(!showPartAddingSection);
+                    setShowAddedParts(!showAddedParts);
+                  }}
+                >
+                  Pridėti dalis
+                </button>
+                <button
+                  className="app-btn app-btn-secondary"
+                  style={{ backgroundColor: "green", color: "white" }}
+                  onClick={() => {
+                    setSearch("");
+                    setShowLaborAddingSection(!showLaborAddingSection);
+                    setShowAddedParts(!showAddedParts);
+                  }}
+                >
+                  Pridėti darbus
+                </button>
+              </div>
+
               <form style={styles.laborAddForm} onSubmit={addLaborItem}>
                 <input
                   className="app-input"
@@ -616,7 +915,11 @@ export default function orderList({ params, searchParams }) {
                   required
                   aria-invalid={laborError ? true : undefined}
                 />
-                <button type="submit" className="app-btn app-btn-primary">
+                <button
+                  type="submit"
+                  className="app-btn app-btn-primary"
+                  disabled={savingLabors}
+                >
                   Pridėti
                 </button>
                 {laborError && (
@@ -628,12 +931,26 @@ export default function orderList({ params, searchParams }) {
             </div>
           )}
           {showPartAddingSection && (
-            <button className="app-btn app-btn-primary" onClick={addOrderItems}>
+            <button
+              disabled={savingParts}
+              className="app-btn app-btn-primary"
+              onClick={addOrderItems}
+            >
+              Išsaugoti
+            </button>
+          )}
+          {showLaborAddingSection && (
+            <button
+              className="app-btn app-btn-primary"
+              onClick={addSelectedLabors}
+              disabled={savingLabors}
+            >
               Išsaugoti
             </button>
           )}
         </div>
         {showPartAddingSection && returnPartAddingSection()}
+        {showLaborAddingSection && returnLabAddingSection()}
         {showAddedParts && (
           <div style={styles.orderLists}>
             <div style={styles.column}>
@@ -833,10 +1150,17 @@ const styles = {
     fontSize: "0.8rem",
     color: colors.danger,
   },
+  laborPriceView: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.sm,
+  },
   partsLaborHeaderContainer: {
     display: "flex",
     flex: 1,
     flexDirection: "row",
+
+    flexWrap: "wrap",
     gap: space.md,
     justifyContent: "space-between",
   },

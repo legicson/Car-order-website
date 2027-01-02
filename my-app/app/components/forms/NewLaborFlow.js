@@ -30,6 +30,11 @@ export default function NewLaborFlow({
 
     if (error) {
       console.error("Klaida pridedant darbą:", error.message);
+      alert(
+        error.code === "23505" // the name is already in the list
+          ? "Darbas tokiu pavadinimu jau yra sąraše."
+          : "Nepavyko pridėti darbo: " + error.message,
+      );
     } else {
       setShowLaborForm(false);
       resetValues();

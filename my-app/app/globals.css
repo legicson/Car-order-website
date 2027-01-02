@@ -158,6 +158,21 @@ h3 {
   outline-offset: 2px;
 }
 
+/* Price editor inside a card: input with ✓ and ✕ buttons in one row. */
+.app-price-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 184px;
+}
+
+.app-price-form .app-btn {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+}
+
 /* Inputs ----------------------------------------------------------------- */
 
 .app-input {

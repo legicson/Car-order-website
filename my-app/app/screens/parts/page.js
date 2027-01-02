@@ -51,6 +51,7 @@ export default function PartsPage({ children }) {
 
     if (error) {
       console.error("Klaida redaguojant dalį:", error.message);
+      alert("Nepavyko išsaugoti dalies: " + error.message);
     } else {
       setShowEditPartForm(false);
       resetValues();
@@ -72,6 +73,11 @@ export default function PartsPage({ children }) {
 
     if (error) {
       console.error("Klaida redaguojant darbą:", error.message);
+      alert(
+        error.code === "23505" // the name is already in the list
+          ? "Darbas tokiu pavadinimu jau yra sąraše."
+          : "Nepavyko išsaugoti darbo: " + error.message,
+      );
     } else {
       setShowLaborEditForm(false);
       resetValues();
