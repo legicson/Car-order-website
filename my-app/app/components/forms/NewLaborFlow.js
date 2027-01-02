@@ -46,7 +46,6 @@ export default function NewLaborFlow({
       {showLaborForm && (
         <div style={styles.formWrapper}>
           <LaborForm
-            showLaborForm={showLaborForm}
             setShowLaborForm={setShowLaborForm}
             laborName={laborName}
             setLaborName={setLaborName}

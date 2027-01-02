@@ -11,11 +11,13 @@ import NewLaborFlow from "@/app/components/forms/NewLaborFlow";
 import { parseDecimal } from "@/app/lib/numbers";
 
 import { supabase } from "../../supabaseClient";
+import LaborForm from "@/app/components/forms/LaborForm";
 
 export default function cars({ children }) {
   const [showPartForm, setShowPartForm] = useState(false);
-  const [showEditForm, setShowEditForm] = useState(false);
+  const [showEditPartForm, setShowEditPartForm] = useState(false);
   const [showLaborForm, setShowLaborForm] = useState(false);
+  const [showLaborEditForm, setShowLaborEditForm] = useState(false);
   const [chosenType, setChosenType] = useState("parts");
 
   const [parts, setParts] = useState([]);
@@ -27,6 +29,10 @@ export default function cars({ children }) {
   const [partNumber, setPartNumber] = useState("");
   const [replacementCode, setReplacementCode] = useState("");
   const [profitPercentage, setProfitPercentage] = useState("");
+
+  const [laborName, setLaborName] = useState("");
+  const [laborPrice, setLaborPrice] = useState("");
+  const [laborType, setLaborType] = useState("");
   const [selectedPart, setSelectedPart] = useState(null);
 
   const editPart = async (partId) => {
@@ -46,9 +52,30 @@ export default function cars({ children }) {
     if (error) {
       console.error("Klaida redaguojant dalį:", error.message);
     } else {
-      setShowEditForm(false);
+      setShowEditPartForm(false);
       resetValues();
       fetchParts(); // Atkuriame dalis po redagavimo
+    }
+  };
+
+  const editLabor = async (partId) => {
+    const normalizedPrice = parseFloat(String(laborPrice).replace(",", "."));
+
+    const { error } = await supabase
+      .from("labor_templates")
+      .update({
+        name: laborName,
+        default_price: normalizedPrice,
+        labor_type: laborType,
+      })
+      .eq("id", partId);
+
+    if (error) {
+      console.error("Klaida redaguojant darbą:", error.message);
+    } else {
+      setShowLaborEditForm(false);
+      resetValues();
+      fetchLabors(); // Atkuriame dalis po redagavimo
     }
   };
 
@@ -71,6 +98,12 @@ export default function cars({ children }) {
     resetValues();
   };
 
+  const handleLaborEdit = (e) => {
+    e.preventDefault();
+    editLabor(selectedPart.id);
+    resetValues();
+  };
+
   const handlePartDelete = (partId) => {
     deletePart(partId);
   };
@@ -81,6 +114,11 @@ export default function cars({ children }) {
     setPartNumber("");
     setReplacementCode("");
     setProfitPercentage("");
+
+    setLaborName("");
+    setLaborPrice("");
+    setLaborType("");
+    setSelectedPart(null);
   };
 
   const fetchParts = async () => {
@@ -156,7 +194,11 @@ export default function cars({ children }) {
         details={chosenType === "parts" ? part.partNumber : part.labor_type}
         price={chosenType === "parts" ? part.price : part.default_price}
         onDelete={() => handlePartDelete(part.id)}
-        onClick={() => onPartCardClick(part)}
+        onClick={() =>
+          chosenType === "parts"
+            ? onPartCardClick(part)
+            : onLaborCardClick(part)
+        }
       />
     ));
   };
@@ -172,70 +214,81 @@ export default function cars({ children }) {
     setReplacementCode(toFieldValue(part.replacement_code));
     setProfitPercentage(toFieldValue(part.profit_percentage));
     setSelectedPart(part);
-    setShowEditForm(true);
+    setShowEditPartForm(true);
+  };
+
+  const onLaborCardClick = (labor) => {
+    setLaborName(toFieldValue(labor.name));
+    setLaborPrice(toFieldValue(labor.default_price));
+    setLaborType(labor.labor_type);
+    setSelectedPart(labor);
+    setShowLaborEditForm(true);
   };
 
   return (
     <div className="app-page" style={layout.page}>
-      {!showPartForm && !showLaborForm && !showEditForm && (
-        <>
-          <div style={layout.header}>
-            <div>
-              <h1 style={text.pageTitle}>Dalys</h1>
-              <p style={layout.subtitle}>
-                {query
-                  ? `Rasta ${filteredItems.length} iš ${parts.length}`
-                  : `${parts.length} ${parts.length === 1 ? "dalis" : "dalys"} sandėlyje`}
-              </p>
+      {!showPartForm &&
+        !showLaborForm &&
+        !showEditPartForm &&
+        !showLaborEditForm && (
+          <>
+            <div style={layout.header}>
+              <div>
+                <h1 style={text.pageTitle}>Dalys</h1>
+                <p style={layout.subtitle}>
+                  {query
+                    ? `Rasta ${filteredItems.length} iš ${parts.length}`
+                    : `${parts.length} ${parts.length === 1 ? "dalis" : "dalys"} sandėlyje`}
+                </p>
+              </div>
+              <div>
+                <CustomButton
+                  ButtonText="+ Pridėti dalį"
+                  onClick={() => setShowPartForm(true)}
+                />
+                <CustomButton
+                  ButtonText="+ Pridėti darbą"
+                  onClick={() => setShowLaborForm(true)}
+                />
+              </div>
             </div>
-            <div>
-              <CustomButton
-                ButtonText="+ Pridėti dalį"
-                onClick={() => setShowPartForm(true)}
-              />
-              <CustomButton
-                ButtonText="+ Pridėti darbą"
-                onClick={() => setShowLaborForm(true)}
-              />
-            </div>
-          </div>
 
-          {parts.length > 0 && (
-            <div style={layout.toolbar}>
-              <SearchInput
-                value={search}
-                onChange={setSearch}
-                placeholder="Ieškoti pagal pavadinimą arba kodą"
-                label="Ieškoti dalių"
-              />
-              <button
-                className={`app-chip${chosenType === "parts" ? " is-active" : ""}`}
-                onClick={() => setChosenType("parts")}
-              >
-                <span>Dalys</span>
-              </button>
-              <button
-                className={`app-chip${chosenType === "labors" ? " is-active" : ""}`}
-                onClick={() => setChosenType("labors")}
-              >
-                <span>Darbai</span>
-              </button>
-            </div>
-          )}
-
-          <div style={layout.list}>
-            {parts.length === 0 ? (
-              <p style={layout.emptyState}>Dalių dar nėra</p>
-            ) : filteredItems.length === 0 ? (
-              <p style={layout.emptyState}>
-                Pagal „{search.trim()}“ dalių nerasta
-              </p>
-            ) : (
-              showParts()
+            {parts.length > 0 && (
+              <div style={layout.toolbar}>
+                <SearchInput
+                  value={search}
+                  onChange={setSearch}
+                  placeholder="Ieškoti pagal pavadinimą arba kodą"
+                  label="Ieškoti dalių"
+                />
+                <button
+                  className={`app-chip${chosenType === "parts" ? " is-active" : ""}`}
+                  onClick={() => setChosenType("parts")}
+                >
+                  <span>Dalys</span>
+                </button>
+                <button
+                  className={`app-chip${chosenType === "labors" ? " is-active" : ""}`}
+                  onClick={() => setChosenType("labors")}
+                >
+                  <span>Darbai</span>
+                </button>
+              </div>
             )}
-          </div>
-        </>
-      )}
+
+            <div style={layout.list}>
+              {parts.length === 0 ? (
+                <p style={layout.emptyState}>Dalių dar nėra</p>
+              ) : filteredItems.length === 0 ? (
+                <p style={layout.emptyState}>
+                  Pagal „{search.trim()}“ dalių nerasta
+                </p>
+              ) : (
+                showParts()
+              )}
+            </div>
+          </>
+        )}
 
       {showPartForm && (
         <NewPartFlow
@@ -253,7 +306,7 @@ export default function cars({ children }) {
         />
       )}
 
-      {showEditForm && (
+      {showEditPartForm && (
         <div style={styles.formWrapper}>
           <PartForm
             partName={partName}
@@ -267,7 +320,23 @@ export default function cars({ children }) {
             profitPercentage={profitPercentage}
             setProfitPercentage={setProfitPercentage}
             handlePartAdding={handlePartEdit}
-            setShowPartForm={setShowEditForm}
+            setShowPartForm={setShowEditPartForm}
+            resetValues={resetValues}
+            submitButtonText={"Išsaugoti"}
+          />
+        </div>
+      )}
+      {showLaborEditForm && (
+        <div style={styles.formWrapper}>
+          <LaborForm
+            setShowLaborForm={setShowLaborEditForm}
+            laborName={laborName}
+            setLaborName={setLaborName}
+            laborPrice={laborPrice}
+            setLaborPrice={setLaborPrice}
+            laborType={laborType}
+            setLaborType={setLaborType}
+            handleLaborAdding={handleLaborEdit}
             resetValues={resetValues}
             submitButtonText={"Išsaugoti"}
           />
