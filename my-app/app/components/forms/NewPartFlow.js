@@ -25,7 +25,6 @@ export default function NewPartFlow({
   const handlePartAdding = (e) => {
     e.preventDefault();
     addPart();
-    resetValues();
   };
 
   const addPart = async () => {

@@ -13,7 +13,7 @@ import { parseDecimal } from "@/app/lib/numbers";
 import { supabase } from "../../supabaseClient";
 import LaborForm from "@/app/components/forms/LaborForm";
 
-export default function cars({ children }) {
+export default function PartsPage({ children }) {
   const [showPartForm, setShowPartForm] = useState(false);
   const [showEditPartForm, setShowEditPartForm] = useState(false);
   const [showLaborForm, setShowLaborForm] = useState(false);
@@ -92,20 +92,35 @@ export default function cars({ children }) {
     }
   };
 
+  const deleteLabor = async (laborId) => {
+    const { error } = await supabase
+      .from("labor_templates")
+      .update({ active: false })
+      .eq("id", laborId);
+
+    if (error) {
+      console.error("Klaida trinant darbą:", error.message);
+    } else {
+      fetchLabors();
+    }
+  };
+
   const handlePartEdit = (e) => {
     e.preventDefault();
     editPart(selectedPart.id);
-    resetValues();
   };
 
   const handleLaborEdit = (e) => {
     e.preventDefault();
     editLabor(selectedPart.id);
-    resetValues();
   };
 
-  const handlePartDelete = (partId) => {
-    deletePart(partId);
+  const handleItemDelete = (itemId) => {
+    if (chosenType === "parts") {
+      deletePart(itemId);
+    } else {
+      deleteLabor(itemId);
+    }
   };
 
   const resetValues = () => {
@@ -145,7 +160,6 @@ export default function cars({ children }) {
     } else {
       setLabors(data.sort((a, b) => new Date(b.id) - new Date(a.id)));
     }
-    console.log(data);
   };
 
   useEffect(() => {
@@ -157,9 +171,7 @@ export default function cars({ children }) {
   }, [showLaborForm]);
   const query = search.trim().toLowerCase();
 
-  const arrayType = {
-    parts: parts,
-  };
+  const items = chosenType === "parts" ? parts : labors;
 
   const filteredParts = () => {
     if (query) {
@@ -177,11 +189,7 @@ export default function cars({ children }) {
         });
       }
     } else {
-      if (chosenType === "parts") {
-        return parts;
-      } else {
-        return labors;
-      }
+      return items;
     }
   };
 
@@ -193,7 +201,7 @@ export default function cars({ children }) {
         header={chosenType === "parts" ? part.partName : part.name}
         details={chosenType === "parts" ? part.partNumber : part.labor_type}
         price={chosenType === "parts" ? part.price : part.default_price}
-        onDelete={() => handlePartDelete(part.id)}
+        onDelete={() => handleItemDelete(part.id)}
         onClick={() =>
           chosenType === "parts"
             ? onPartCardClick(part)
@@ -220,9 +228,32 @@ export default function cars({ children }) {
   const onLaborCardClick = (labor) => {
     setLaborName(toFieldValue(labor.name));
     setLaborPrice(toFieldValue(labor.default_price));
-    setLaborType(labor.labor_type);
+    setLaborType(labor.labor_type ?? "Kita");
     setSelectedPart(labor);
     setShowLaborEditForm(true);
+  };
+
+  const returnContent = () => {
+    if (chosenType === "parts") {
+      if (parts.length === 0) {
+        return <p style={layout.emptyState}>Dalių dar nėra</p>;
+      }
+      if (filteredItems.length === 0) {
+        return (
+          <p style={layout.emptyState}>Pagal „{search.trim()}“ dalių nerasta</p>
+        );
+      }
+    } else {
+      if (labors.length === 0) {
+        return <p style={layout.emptyState}>Darbų dar nėra</p>;
+      }
+      if (filteredItems.length === 0) {
+        return (
+          <p style={layout.emptyState}>Pagal „{search.trim()}“ darbų nerasta</p>
+        );
+      }
+    }
+    return showParts();
   };
 
   return (
@@ -234,11 +265,13 @@ export default function cars({ children }) {
           <>
             <div style={layout.header}>
               <div>
-                <h1 style={text.pageTitle}>Dalys</h1>
+                <h1 style={text.pageTitle}>Dalys ir Darbai</h1>
                 <p style={layout.subtitle}>
                   {query
-                    ? `Rasta ${filteredItems.length} iš ${parts.length}`
-                    : `${parts.length} ${parts.length === 1 ? "dalis" : "dalys"} sandėlyje`}
+                    ? `Rasta ${filteredItems.length} iš ${items.length}`
+                    : chosenType === "parts"
+                      ? `${parts.length} ${parts.length === 1 ? "dalis" : "dalys"} duomenų bazėje`
+                      : `${labors.length} ${labors.length === 1 ? "darbas" : "darbai"} duomenų bazėje`}
                 </p>
               </div>
               <div>
@@ -253,40 +286,28 @@ export default function cars({ children }) {
               </div>
             </div>
 
-            {parts.length > 0 && (
-              <div style={layout.toolbar}>
-                <SearchInput
-                  value={search}
-                  onChange={setSearch}
-                  placeholder="Ieškoti pagal pavadinimą arba kodą"
-                  label="Ieškoti dalių"
-                />
-                <button
-                  className={`app-chip${chosenType === "parts" ? " is-active" : ""}`}
-                  onClick={() => setChosenType("parts")}
-                >
-                  <span>Dalys</span>
-                </button>
-                <button
-                  className={`app-chip${chosenType === "labors" ? " is-active" : ""}`}
-                  onClick={() => setChosenType("labors")}
-                >
-                  <span>Darbai</span>
-                </button>
-              </div>
-            )}
-
-            <div style={layout.list}>
-              {parts.length === 0 ? (
-                <p style={layout.emptyState}>Dalių dar nėra</p>
-              ) : filteredItems.length === 0 ? (
-                <p style={layout.emptyState}>
-                  Pagal „{search.trim()}“ dalių nerasta
-                </p>
-              ) : (
-                showParts()
-              )}
+            <div style={layout.toolbar}>
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder="Ieškoti pagal pavadinimą arba kodą"
+                label="Ieškoti dalių"
+              />
+              <button
+                className={`app-chip${chosenType === "parts" ? " is-active" : ""}`}
+                onClick={() => setChosenType("parts")}
+              >
+                <span>Dalys</span>
+              </button>
+              <button
+                className={`app-chip${chosenType === "labors" ? " is-active" : ""}`}
+                onClick={() => setChosenType("labors")}
+              >
+                <span>Darbai</span>
+              </button>
             </div>
+
+            <div style={layout.list}>{returnContent()}</div>
           </>
         )}
 
@@ -352,6 +373,4 @@ const styles = {
     justifyContent: "center",
     width: "100%",
   },
-  isActive: {},
-  isPassive: {},
 };

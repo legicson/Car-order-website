@@ -1,7 +1,4 @@
 import { useState } from "react";
-import { supabase } from "@/app/supabaseClient";
-import PartForm from "@/app/components/forms/PartForm";
-import { parseDecimal } from "@/app/lib/numbers";
 import formStyles from "../UI/formStyles";
 
 const NAME_MIN_LENGTH = 3;
@@ -34,7 +31,7 @@ export default function LaborForm({
   const validators = {
     laborName: (value) => {
       const trimmed = String(value ?? "").trim();
-      if (!trimmed) return "Įveskite dalies pavadinimą.";
+      if (!trimmed) return "Įveskite darbo pavadinimą.";
       if (trimmed.length < NAME_MIN_LENGTH) {
         return `Pavadinimas turi būti bent ${NAME_MIN_LENGTH} simbolių.`;
       }
@@ -42,7 +39,7 @@ export default function LaborForm({
     },
     laborPrice: (value) => {
       const trimmed = String(value ?? "").trim();
-      if (!trimmed) return "Įveskite dalies kainą.";
+      if (!trimmed) return "Įveskite darbo kainą.";
       if (!/^\d+([.,]\d{1,2})?$/.test(trimmed)) {
         return "Kaina turi būti skaičius su ne daugiau nei 2 skaičiais po kablelio.";
       }
@@ -85,7 +82,7 @@ export default function LaborForm({
             <input
               id="labor-name"
               className="app-input"
-              style={errors.partName ? formStyles.inputError : undefined}
+              style={errors.laborName ? formStyles.inputError : undefined}
               type="text"
               value={laborName}
               onChange={handleChange("laborName", setLaborName)}
@@ -95,11 +92,11 @@ export default function LaborForm({
               placeholder="Diagnostika"
               aria-invalid={errors.laborName ? true : undefined}
               aria-describedby={
-                errors.partName ? "labor-name-error" : undefined
+                errors.laborName ? "labor-name-error" : undefined
               }
             />
             {errors.laborName && (
-              <span id="part-name-error" style={formStyles.error} role="alert">
+              <span id="labor-name-error" style={formStyles.error} role="alert">
                 {errors.laborName}
               </span>
             )}
@@ -119,11 +116,15 @@ export default function LaborForm({
               placeholder="0,00"
               aria-invalid={errors.laborPrice ? true : undefined}
               aria-describedby={
-                errors.laborPrice ? "part-price-error" : undefined
+                errors.laborPrice ? "labor-price-error" : undefined
               }
             />
             {errors.laborPrice && (
-              <span id="part-name-error" style={formStyles.error} role="alert">
+              <span
+                id="labor-price-error"
+                style={formStyles.error}
+                role="alert"
+              >
                 {errors.laborPrice}
               </span>
             )}
